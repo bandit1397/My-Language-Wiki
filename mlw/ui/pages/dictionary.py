@@ -90,7 +90,7 @@ def entry_html(e: dict, d: Display, speak: bool = False) -> str:
     return "".join(out)
 
 
-def side_html(e: dict, d: Display, saved: dict | None, words: list[dict]) -> str:
+def side_html(e: dict, d: Display, saved: dict | None, words: list[dict], learned: dict | None = None) -> str:
     c, lang, out = d.colors, e["language"], []
     if chars := list(dict.fromkeys(HAN.findall(e["headword"] + e["alt_form"]))):
         out.append("<h4>한자 보기</h4><p>" + "&nbsp;&nbsp;".join(
@@ -106,6 +106,11 @@ def side_html(e: dict, d: Display, saved: dict | None, words: list[dict]) -> str
     out.append("<h4>학습 이력</h4><p>")
     if saved:
         out.append(span(f"단어장 등록: {saved['created_at'][:10]}"))
+        out.append("<br>" + span(f"찾아본 횟수: {saved['lookups']}번"))
+        if learned:
+            out.append("<br>" + span(f"학습 {learned['total']}번, 정답 {learned['right']}번") + "<br>" + span(f"최근 학습: {learned['last'][:10]}"))
+        if saved["source"]:
+            out.append("<br>" + span("만난 문장: ", color=c.muted) + span(saved["source"], lang))
         if saved["memo"]:
             out.append("<br>" + span(f"메모: {saved['memo']}"))
     else:
@@ -203,7 +208,7 @@ class DictionaryPage(QWidget):
         self.vocab_button.setText("단어장에서 빼기" if saved else "단어장에 추가")
         self.detail.setHtml(entry_html(e, self.display, speak=True))
         compounds = self.words.words_with(e["headword"], e["language"], exclude=e["id"])
-        self.side_changed.emit(side_html(e, self.display, saved, compounds))
+        self.side_changed.emit(side_html(e, self.display, saved, compounds, self.db.reviews.words().get(saved["id"]) if saved else None))
 
     def say(self) -> None:
         if e := self.words.entry(self.current) if self.current else None:

@@ -70,6 +70,7 @@ def self_test(report: Path) -> int:
         check("음성 만들기와 음성 인식 (세 언어)", _speech_works)
         check("음성 파일 읽기", lambda: _audio_works(Path(tmp)))
         check("문법 자료와 내장 지문", lambda: len(grammar_data.search("하면 할수록")) >= 3 and len(reading.builtin()) >= 12)
+        check("복습 문제와 복습 일정", lambda: _review_works(words))
         check("단어장 등록·삭제", lambda: db.add_vocabulary(words.entry(1), "뜻") and (db.delete_vocabulary(1) or not db.vocabulary()))
         check("외부 네트워크 차단", blocked)
         families = set(QFontDatabase.families())
@@ -116,6 +117,22 @@ def _meaning_works() -> bool:
     best = (semantic.embed(queries, query=True) @ semantic.embed(texts).T).argmax(1).tolist()
     semantic.unload()
     return best == [0, 1, 2]
+
+
+def _review_works(words) -> bool:
+    from .db.database import Database
+    from .study import quiz
+    db = Database(":memory:")
+    for language, word in (("en", "postpone"), ("ja", "食べる"), ("zh", "学习")):
+        e = words.entry(words.candidates(language, word)[0]["id"])
+        db.add_vocabulary(e, words.meaning(e["id"]))
+    saved = db.reviews.new()
+    maker = quiz.Maker(words, saved, seed=1)
+    made = all(maker.make(v, mode) for v in saved for mode in ("meaning", "word", "blank", "example"))
+    db.reviews.record(saved[0]["id"], "flash", 4)
+    works = made and db.reviews.schedule(saved[0]["id"])["stability"] > 1 and not db.reviews.due()
+    db.close()
+    return works
 
 
 def _speech_works() -> bool:

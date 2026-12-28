@@ -412,7 +412,7 @@ class SentencePage(QWidget):
             t, language = a.tokens[int(value)], self.key()[0]
             self.speak.emit([Item(t.surface, language, t.reading if language != "en" else "")])
         elif kind == "save" and (e := self.words.entry(int(value))):
-            added = not self.db.saved_word(e) and self.db.add_vocabulary(e, self.words.meaning(e["id"]))
+            added = not self.db.saved_word(e) and self.db.add_vocabulary(e, self.words.meaning(e["id"]), self.key()[1])
             self.message.emit(f"{e['headword']}: " + ("단어장에 추가했습니다." if added else "이미 단어장에 있습니다."))
 
     # ---- AI -----------------------------------------------------------

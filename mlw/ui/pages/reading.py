@@ -78,6 +78,9 @@ class ReadingPage(QWidget):
         self.count.valueChanged.connect(lambda n: db.set_setting("reading_count", str(n)))
         self.builtin_button = button("내장 지문 꺼내기", self.next_builtin)
         self.ai_button = button("AI로 새 지문 만들기", self.make)
+        self.hard_words = QCheckBox("AI 지문에 최근 틀린 단어 넣기")
+        self.hard_words.setChecked(settings.get("reading_hard_words", "1") == "1")
+        self.hard_words.toggled.connect(lambda on: db.set_setting("reading_hard_words", "1" if on else "0"))
         self.stop_button = button("AI 중지", lambda: self.ai.cancel(self._running()))
         self.delete_button = button("이 지문 삭제", self.delete)
         self.status = label("", "muted")
@@ -136,6 +139,7 @@ class ReadingPage(QWidget):
         box.addWidget(self.list, 1)
         box.addLayout(row(self.language, self.level))
         box.addLayout(row(self.topic, self.count))
+        box.addWidget(self.hard_words)
         box.addLayout(row(self.builtin_button, self.ai_button))
         box.addLayout(row(self.stop_button, self.delete_button))
         box.addWidget(self.status)
@@ -218,7 +222,8 @@ class ReadingPage(QWidget):
             topic = next(x for x in (*reading.TOPICS[-2:], *reading.TOPICS) if x not in recent)
         previous, count = self.study.passage_texts(language), self.count.value()
         self.status.setText("")
-        return self.ai.start(("reading", language, day), lambda ai: reading.generate(ai, language, level, topic, count, previous))
+        words = [w["headword"] for w in self.db.reviews.hard(language, 6)] if self.hard_words.isChecked() else []
+        return self.ai.start(("reading", language, day), lambda ai: reading.generate(ai, language, level, topic, count, previous, words))
 
     def _made(self, tag, result, error: str) -> None:
         if not isinstance(tag, tuple) or tag[0] != "reading":

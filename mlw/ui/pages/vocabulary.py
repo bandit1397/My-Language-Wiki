@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import datetime as dt
+
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import QAbstractItemView, QHBoxLayout, QHeaderView, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget
 
 from ...db.database import LANGUAGES
+from ...study import srs
 from ..speech import Item
 from ..common import button, confirm, label, language_combo
 from ..theme import FONTS, Display
@@ -23,8 +26,8 @@ class VocabularyPage(QWidget):
         self.filter = language_combo()
         self.filter.currentIndexChanged.connect(self.refresh)
         self.count = label("", "muted")
-        self.table = QTableWidget(0, 6)
-        self.table.setHorizontalHeaderLabels(["단어", "발음", "뜻", "언어", "메모 (눌러서 입력)", "등록일"])
+        self.table = QTableWidget(0, 9)
+        self.table.setHorizontalHeaderLabels(["단어", "발음", "뜻", "언어", "메모 (눌러서 입력)", "등록일", "숙련도", "정답률", "다음 복습"])
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.verticalHeader().hide()
         header = self.table.horizontalHeader()
@@ -49,15 +52,24 @@ class VocabularyPage(QWidget):
         layout.addWidget(label("개인 단어장", "title"))
         layout.addLayout(bar)
         layout.addWidget(self.table, 1)
+        self.history = label("", "muted")
+        self.history.setTextFormat(Qt.TextFormat.PlainText)
+        layout.addWidget(self.history)
 
     def refresh(self) -> None:
-        rows = self.db.vocabulary(self.filter.currentData())
+        rows, learned = self.db.reviews.everything(self.filter.currentData()), self.db.reviews.words()
+        today = dt.date.today()
         self._loading = True
         self.table.setRowCount(len(rows))
         for r, v in enumerate(rows):
             reading = v["reading"] if self.display.show_reading else ""
             values = (v["headword"], reading, v["meaning_ko"], LANGUAGES.get(v["language"], ""), v["memo"],
-                      v["created_at"][:10])
+                      v["created_at"][:10], srs.LEVELS[srs.level(v)], "", "")
+            if one := learned.get(v["id"]):
+                values = (*values[:7], f"{round(100 * one['right'] / one['total'])}%", "")
+            if v["due"]:
+                due = dt.datetime.fromisoformat(v["due"]).astimezone().date()
+                values = (*values[:8], due.isoformat() if due > today else "오늘")
             for col, value in enumerate(values):
                 item = QTableWidgetItem(value)
                 if col == 0:
@@ -68,6 +80,7 @@ class VocabularyPage(QWidget):
                 if col != MEMO:
                     item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
                 self.table.setItem(r, col, item)
+        self.learned = learned
         self._loading = False
         self.count.setText(f"{len(rows)}개" if rows else "등록한 단어가 없습니다. 사전에서 '단어장에 추가'를 누르세요.")
         self._update_buttons()
@@ -83,6 +96,17 @@ class VocabularyPage(QWidget):
         self.delete_button.setEnabled(bool(chosen))
         self.listen_button.setEnabled(bool(chosen))
         self.open_button.setEnabled(len(chosen) == 1)
+        self.history.setText(self._history(chosen[0]) if len(chosen) == 1 else "단어 하나를 고르면 학습 기록이 나옵니다.")
+
+    def _history(self, v: dict) -> str:
+        one = self.learned.get(v["id"])
+        text = f"찾아본 횟수 {v['lookups']}번"
+        if one:
+            text += (f" · 처음 학습 {one['first'][:10]} · 최근 학습 {one['last'][:10]} · 학습 {one['total']}번"
+                     f" (정답 {one['right']}번, 오답 {one['total'] - one['right']}번)")
+        else:
+            text += " · 아직 복습하지 않은 단어"
+        return text + (f"\n만난 문장: {v['source']}" if v["source"] else "")
 
     def _edited(self, item: QTableWidgetItem) -> None:
         if not self._loading and item.column() == MEMO:

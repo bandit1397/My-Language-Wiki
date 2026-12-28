@@ -9,6 +9,7 @@ from pathlib import Path
 
 from . import schema
 from .documents import Documents
+from .review import Reviews
 from .study import Study
 from .wiki import Vectors, Wiki
 
@@ -31,6 +32,7 @@ class Database:
             raise
         self.documents = Documents(self.conn)
         self.study = Study(self.conn)
+        self.reviews = Reviews(self.conn)
         self.wiki, self.vectors = Wiki(self.conn), Vectors(self.conn)
 
     def close(self) -> None:
@@ -42,13 +44,13 @@ class Database:
                                     ("searches", "search_history"))}
 
     # ---- 단어장 -------------------------------------------------------
-    def add_vocabulary(self, entry: dict, meaning: str) -> bool:
+    def add_vocabulary(self, entry: dict, meaning: str, source: str = "") -> bool:
         """새로 추가되면 True, 이미 있으면 False."""
         with self.conn:
             cur = self.conn.execute(
-                """INSERT OR IGNORE INTO vocabulary(entry_key,language,headword,reading,meaning_ko,created_at)
-                   VALUES (?,?,?,?,?,?)""",
-                (entry["key"], entry["language"], entry["headword"], entry["reading"], meaning, _now()))
+                """INSERT OR IGNORE INTO vocabulary(entry_key,language,headword,reading,meaning_ko,source,created_at)
+                   VALUES (?,?,?,?,?,?,?)""",
+                (entry["key"], entry["language"], entry["headword"], entry["reading"], meaning, source[:500], _now()))
         return cur.rowcount == 1
 
     def saved_word(self, entry: dict) -> dict | None:
@@ -62,6 +64,12 @@ class Database:
     def vocabulary(self, language: str = "") -> list[dict]:
         return [dict(r) for r in self.conn.execute(
             "SELECT * FROM vocabulary WHERE ?='' OR language=? ORDER BY id DESC", (language, language))]
+
+    def count_lookup(self, entry: dict) -> None:
+        """단어장에 있는 단어를 사전에서 찾아본 횟수."""
+        if saved := self.saved_word(entry):
+            with self.conn:
+                self.conn.execute("UPDATE vocabulary SET lookups=lookups+1 WHERE id=?", (saved["id"],))
 
     def set_memo(self, vocabulary_id: int, memo: str) -> None:
         with self.conn:

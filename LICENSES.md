@@ -29,6 +29,8 @@
 | CTranslate2 | MIT | 음성 인식 실행. NVIDIA용 DLL은 배포본에서 뺀다. 함께 들어 있는 Intel OpenMP DLL의 조건은 공개 배포 전에 확인 |
 | sounddevice, PortAudio | MIT | 녹음과 재생. Steinberg ASIO가 든 DLL은 배포본에서 뺀다 |
 | cffi, pycparser | MIT-0, BSD-3-Clause | sounddevice가 사용 |
+| py-fsrs (Open Spaced Repetition) | MIT | 복습 시기 계산 |
+| typing-extensions | PSF-2.0 | py-fsrs 등이 사용 |
 | Pillow | MIT-CMU | 그림 읽기 |
 | pyclipper / Shapely (GEOS) | MIT / BSD (GEOS는 LGPL-2.1) | RapidOCR이 사용. 폴더 방식이라 DLL을 교체할 수 있다 |
 | Microsoft Visual C++ 런타임 DLL 3개 | Microsoft 재배포 조건 | ONNX Runtime에 필요 |

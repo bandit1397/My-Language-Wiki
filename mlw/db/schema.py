@@ -356,6 +356,40 @@ MIGRATIONS: list[str] = [
         PRIMARY KEY (document_id, position, number)
     ) WITHOUT ROWID;
     """,
+    # 8: 복습. review_schedule 의 시각은 UTC, 나머지는 이 컴퓨터의 시각
+    """
+    ALTER TABLE vocabulary ADD COLUMN source TEXT NOT NULL DEFAULT '';
+    ALTER TABLE vocabulary ADD COLUMN lookups INTEGER NOT NULL DEFAULT 0;
+    UPDATE vocabulary SET lookups=(SELECT COALESCE(SUM(count),0) FROM search_history WHERE query=headword);
+    CREATE TABLE review_schedule (
+        vocabulary_id INTEGER PRIMARY KEY REFERENCES vocabulary(id) ON DELETE CASCADE,
+        state INTEGER NOT NULL,
+        step INTEGER,
+        stability REAL NOT NULL,
+        difficulty REAL NOT NULL,
+        due TEXT NOT NULL,
+        last_review TEXT NOT NULL,
+        started TEXT NOT NULL
+    );
+    CREATE INDEX idx_review_due ON review_schedule(due);
+    CREATE TABLE learning_history (
+        id INTEGER PRIMARY KEY,
+        vocabulary_id INTEGER REFERENCES vocabulary(id) ON DELETE SET NULL,
+        language TEXT NOT NULL,
+        word TEXT NOT NULL,
+        mode TEXT NOT NULL,
+        rating INTEGER NOT NULL,
+        correct INTEGER NOT NULL,
+        created_at TEXT NOT NULL
+    );
+    CREATE INDEX idx_learning_word ON learning_history(vocabulary_id, id);
+    CREATE TABLE study_time (
+        day TEXT NOT NULL,
+        activity TEXT NOT NULL,
+        seconds INTEGER NOT NULL,
+        PRIMARY KEY (day, activity)
+    ) WITHOUT ROWID;
+    """,
 ]
 
 

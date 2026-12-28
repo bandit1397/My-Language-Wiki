@@ -141,19 +141,21 @@ def test_upgrade_from_version_5_keeps_every_row(tmp_path, words, monkeypatch):
     with monkeypatch.context() as m:
         m.setattr(schema, "MIGRATIONS", schema.MIGRATIONS[:5])
         old = Database(path)
-        old.add_vocabulary(entry(words, "apple"), "사과")
+        old.conn.execute("INSERT INTO vocabulary(entry_key,language,headword,reading,meaning_ko,created_at) VALUES ('k','en','apple','','사과','2026-01-01')")
         old.wiki.create("내 문서", "직접 쓴 글", "vocabulary")
         old.set_setting("font_size", "13")
         old.conn.execute("INSERT INTO saved_texts(language, original, created_at) VALUES ('en', 'My  text.', '2026-01-01')")
         old.conn.commit()
         tables = [r[0] for r in old.conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE '%fts%'")]
-        before = {t: [tuple(r) for r in old.conn.execute(f'SELECT * FROM "{t}"')] for t in tables}
+        before = {t: [dict(r) for r in old.conn.execute(f'SELECT * FROM "{t}"')] for t in tables}
         assert old.conn.execute("PRAGMA user_version").fetchone()[0] == 5
         old.close()
     new = Database(path)
     assert new.conn.execute("PRAGMA user_version").fetchone()[0] == len(schema.MIGRATIONS)
     assert before["vocabulary"] and before["wiki_pages"] and before["saved_texts"] and before["settings"]
-    assert {t: [tuple(r) for r in new.conn.execute(f'SELECT * FROM "{t}"')] for t in tables} == before
+    for t, rows in before.items():  # 새로 생긴 칸은 비교하지 않는다
+        after = [dict(r) for r in new.conn.execute(f'SELECT * FROM "{t}"')]
+        assert [{k: r[k] for k in old_row} for r, old_row in zip(after, rows, strict=True)] == rows, t
     assert new.study.passages() == [] and new.study.chats() == []
     new.close()
 
@@ -179,4 +181,22 @@ def test_upgrade_from_version_6_keeps_documents_and_answers(tmp_path, monkeypatc
     new.documents.delete(1)
     assert new.documents.search("deadline") == [] and [p["id"] for p in new.documents.parts(2)] == [9]
     assert new.conn.execute("PRAGMA foreign_key_check").fetchall() == []
+    new.close()
+
+
+def test_upgrade_from_version_7_keeps_vocabulary(tmp_path, monkeypatch):
+    path = tmp_path / "mlw.db"
+    with monkeypatch.context() as m:
+        m.setattr(schema, "MIGRATIONS", schema.MIGRATIONS[:7])
+        old = Database(path)
+        old.conn.execute("INSERT INTO vocabulary(entry_key,language,headword,reading,meaning_ko,memo,created_at) VALUES ('k','en','apple','','사과','내 메모','2026-01-01')")
+        old.conn.commit()
+        for _ in range(3):
+            old.record_search("apple")
+        before = dict(old.conn.execute("SELECT * FROM vocabulary").fetchone())
+        old.close()
+    new = Database(path)
+    after = new.vocabulary()[0]
+    assert {k: after[k] for k in before} == before and (after["lookups"], after["source"]) == (3, "")
+    assert [w["headword"] for w in new.reviews.new()] == ["apple"] and new.reviews.due() == []
     new.close()

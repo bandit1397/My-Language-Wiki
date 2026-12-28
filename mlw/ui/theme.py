@@ -128,5 +128,7 @@ def apply(app: QApplication, d: Display) -> None:
         QPushButton#primary:disabled {{ background: {c.border}; color: {c.muted}; border-color: {c.border}; }}
         QPushButton#flat {{ border: none; background: transparent; }}
         QPushButton#flat:hover, QPushButton#flat:focus {{ color: {c.accent}; }}
+        QFrame#card {{ background: {c.surface}; border: 1px solid {c.border}; border-radius: 5px; }}
+        #plain {{ background: transparent; }}
         QSplitter::handle {{ background: transparent; }}
     """)

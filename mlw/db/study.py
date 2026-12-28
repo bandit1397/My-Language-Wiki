@@ -75,6 +75,10 @@ class Study:
         r = self.conn.execute("SELECT COALESCE(SUM(correct),0), COUNT(*) FROM study_answers WHERE kind=? AND ref=?", (kind, ref)).fetchone()
         return r[0], r[1]
 
+    def solved_today(self, kind: str) -> int:
+        return self.conn.execute("SELECT COUNT(*) FROM study_answers WHERE kind=? AND created_at>=?",
+                                 (kind, dt.date.today().isoformat())).fetchone()[0]
+
     def weak_grammar(self, limit: int = 5) -> list[dict]:
         return [dict(r) for r in self.conn.execute(
             """SELECT ref, language, COUNT(*)-SUM(correct) AS wrong, COUNT(*) AS total FROM study_answers WHERE kind='grammar'

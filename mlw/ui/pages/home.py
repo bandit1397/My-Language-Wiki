@@ -4,12 +4,13 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QHBoxLayout, QListWidget, QListWidgetItem, QVBoxLayout, QWidget
 
 from ...db.database import LANGUAGES
-from ..common import label
+from ..common import button, label
 
 
 class HomePage(QWidget):
     search_requested = Signal(str)
     word_requested = Signal(object)
+    review_requested = Signal()
 
     def __init__(self, db, dictionary, notice: str):
         super().__init__()
@@ -20,6 +21,7 @@ class HomePage(QWidget):
         self.notice = label(notice, "warning")
         self.notice.setVisible(bool(notice))
         self.summary = label("", "muted")
+        self.review_button = button("", self.review_requested.emit, "primary")
         self.recent = QListWidget()
         self.words = QListWidget()
         self.recent.itemActivated.connect(lambda i: self._open(i, self.search_requested))
@@ -33,6 +35,7 @@ class HomePage(QWidget):
         layout.addWidget(label("홈", "title"))
         layout.addWidget(self.notice)
         layout.addWidget(self.summary)
+        layout.addWidget(self.review_button, 0, Qt.AlignmentFlag.AlignLeft)
         layout.addWidget(label(
             "위 검색창에 영어·일본어·중국어 단어나 한국어 뜻을 입력하세요. "
             "초성(ㅎㄱ), 병음(xuexi), 히라가나(べんきょう), 활용형(食べました, went)으로도 찾을 수 있습니다."))
@@ -52,7 +55,9 @@ class HomePage(QWidget):
             signal.emit(value)
 
     def refresh(self) -> None:
-        n = self.db.counts()
+        n, due = self.db.counts(), len(self.db.reviews.due())
+        self.review_button.setVisible(due > 0)
+        self.review_button.setText(f"오늘 복습할 단어 {due}개 시작하기")
         self.summary.setText(
             f"사전 표제어 {self.total:,}개 ({self.by_language})   |   내 단어 {n['vocabulary']:,}개   |   저장한 글 {n['texts']:,}개")
         self._fill(self.recent, [(h["query"], h["query"]) for h in self.db.search_history(15)],

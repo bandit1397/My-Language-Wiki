@@ -295,7 +295,8 @@ def test_upgrade_from_version_4_keeps_data(tmp_path, words):
     schema.MIGRATIONS[:] = saved[:4]
     try:
         old = Database(path)
-        add_word(old, words, "en", "apple")
+        old.conn.execute("INSERT INTO vocabulary(entry_key,language,headword,reading,meaning_ko,created_at) VALUES ('k','en','apple','','사과','2026-01-01')")
+        old.conn.commit()
         old.close()
     finally:
         schema.MIGRATIONS[:] = saved

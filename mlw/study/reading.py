@@ -115,13 +115,14 @@ def _numbered(sentences: list) -> str:
     return "\n".join(f"{i}. {quote(t)}" for i, (t, _) in enumerate(sentences, 1))
 
 
-def generate(ai: LocalAI, language: str, level: str, topic: str, count: int, previous: list[str]) -> dict:
+def generate(ai: LocalAI, language: str, level: str, topic: str, count: int, previous: list[str], words: list[str] = ()) -> dict:
     """작업 스레드에서 부른다. previous 는 지금까지의 지문 글."""
     name = NAMES[language]
     for attempt in range(2):
         passage = check_passage(ai.ask([_system(language), {"role": "user", "content":
             f"주제: {topic}\n수준: {level}\n{name}로 이야기가 이어지는 독해 지문을 정확히 {count}문장으로 써라.\n"
             f"title: {name} 제목\nsentences: text는 {name} 한 문장, korean은 그 문장의 한국어 해석"
+            + (f"\n가능하면 다음 단어를 자연스럽게 넣어라: {quote(', '.join(words))}" if words else "")
             + ("\n흔한 이야기를 피하고 구체적인 상황으로 써라." if attempt else "")}], _passage_schema(count), 1400), language, count)
         if similarity(" ".join(t for t, _ in passage["sentences"]), previous) < TOO_SIMILAR:
             break

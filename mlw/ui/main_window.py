@@ -5,7 +5,7 @@ from PySide6.QtGui import QColor, QKeySequence, QShortcut
 from PySide6.QtWidgets import (QApplication, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
                                QMainWindow, QSplitter, QStackedWidget, QTextBrowser, QVBoxLayout, QWidget)
 
-from ..core import ollama
+from ..core import hardware, ollama
 from . import theme
 from .ai import AiRunner
 from .common import button, label, language_combo
@@ -22,8 +22,10 @@ from .pages.listening import ListeningPage
 from .pages.planned import PlannedPage
 from .pages.reading import ReadingPage
 from .pages.sentence import SentencePage
+from .pages.review import ReviewPage
 from .pages.settings import SettingsPage
 from .pages.speaking import SpeakingPage
+from .pages.stats import StatsPage
 from .pages.teacher import TeacherPage
 from .pages.vocabulary import VocabularyPage
 from .pages.wiki import WikiPage
@@ -41,15 +43,18 @@ MENU = [
     ("말하기 학습", 0, ""),
     ("작문 첨삭", 0, ""),
     ("개인 단어장", 0, ""),
-    ("복습 및 시험", 8, "간격 반복 복습, 플래시카드, 오답 복습"),
+    ("복습 및 시험", 0, ""),
     ("AI 개인 선생님", 0, ""),
     ("나의 지식 Wiki", 0, ""),
     ("자료 등록", 0, ""),
     ("지식 그래프", 0, ""),
-    ("학습 통계", 8, "학습 시간, 취약 문법, 복습 예정량"),
+    ("학습 통계", 0, ""),
     ("환경설정", 0, ""),
     ("보안 및 백업", 9, "자동 잠금, 암호화 저장, 암호화 백업과 복구"),
 ]
+
+TICK, AWAY = 15, 120  # 초. 공부 시간을 재는 간격, 이만큼 입력이 없으면 자리를 비운 것으로 본다
+NOT_STUDY = ("홈", "환경설정", "학습 통계", "보안 및 백업")
 
 
 class _StatusSignals(QObject):
@@ -86,6 +91,9 @@ class MainWindow(QMainWindow):
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.check_ai)
         self.timer.start(30_000)
+        self.clock = QTimer(self)
+        self.clock.timeout.connect(self._count_time)
+        self.clock.start(TICK * 1000)
         self.check_ai()
         self.go("홈")
         self.library.resume_later()
@@ -153,12 +161,14 @@ class MainWindow(QMainWindow):
         self.teacher = TeacherPage(self.db, self.words, self.finder, self.ai, self.display)
         self.writing = WritingPage(self.db, self.ai, self.display)
         self.vocabulary = VocabularyPage(self.db, self.display)
+        self.review = ReviewPage(self.db, self.words, self.display)
+        self.stats = StatsPage(self.db, self.ai, self.display)
         self.settings = SettingsPage(self.db, self.words, self.display)
         ready = {"홈": self.home, "통합사전": self.dictionary, "한자사전": self.hanja, "문장 분석": self.sentence,
                  "자료 등록": self.documents, "나의 지식 Wiki": self.wiki, "지식 그래프": self.graph,
                  "문법 백과사전": self.grammar, "독해 학습": self.reading, "듣기 학습": self.listening, "말하기 학습": self.speaking,
                  "AI 개인 선생님": self.teacher, "작문 첨삭": self.writing,
-                 "개인 단어장": self.vocabulary, "환경설정": self.settings}
+                 "개인 단어장": self.vocabulary, "복습 및 시험": self.review, "학습 통계": self.stats, "환경설정": self.settings}
         self.stack = QStackedWidget()
         for name, stage, plan in MENU:
             self.stack.addWidget(PlannedPage(name, stage, plan) if stage else ready[name])
@@ -190,14 +200,19 @@ class MainWindow(QMainWindow):
         self.reading.entry_requested.connect(self.open_entry)
         self.writing.analyze_requested.connect(self.analyze_text)
         self.teacher.link_requested.connect(self.open_link)
-        for page in (self.dictionary, self.hanja, self.sentence, self.reading, self.grammar, self.vocabulary):
+        for page in (self.dictionary, self.hanja, self.sentence, self.reading, self.grammar, self.vocabulary, self.review):
             page.speak.connect(self.speaker.play)
+        self.home.review_requested.connect(lambda: self.go("복습 및 시험"))
+        for page in (self.review, self.stats):
+            page.word_requested.connect(self.open_word)
+            page.grammar_requested.connect(self.open_grammar)
+        self.stats.menu_requested.connect(self.go)
         self.reading.listen_requested.connect(self.open_listening)
         self.speaker.message.connect(lambda text: self.statusBar().showMessage(text, 8000))
         self.settings.changed.connect(self.change_setting)
         self.settings.check_ai.connect(self.check_ai)
         for page in (self.dictionary, self.sentence, self.documents, self.wiki, self.grammar, self.reading, self.teacher,
-                     self.writing, self.vocabulary, self.settings, self.listening, self.speaking):
+                     self.writing, self.vocabulary, self.settings, self.listening, self.speaking, self.review, self.stats):
             page.message.connect(lambda text: self.statusBar().showMessage(text, 5000))
 
         self.split = QSplitter(Qt.Orientation.Horizontal)
@@ -262,6 +277,7 @@ class MainWindow(QMainWindow):
         language = self.language.currentData()
         self.db.record_search(query, language)
         self.dictionary.run_search(query, language)
+        self._count_lookup()
         self.go("통합사전")
 
     def open_word(self, word: dict) -> None:
@@ -281,7 +297,12 @@ class MainWindow(QMainWindow):
         self.dictionary.results.clear()
         self.dictionary.status.setText("선택한 단어")
         self.dictionary.show_entry(entry_id)
+        self._count_lookup()
         self.go("통합사전")
+
+    def _count_lookup(self) -> None:
+        if self.dictionary.current and (e := self.words.entry(self.dictionary.current)):
+            self.db.count_lookup(e)
 
     def _save(self) -> None:
         if self.stack.currentWidget() is self.sentence:
@@ -369,6 +390,13 @@ class MainWindow(QMainWindow):
                 self.menu.item(i).setForeground(muted)
         self.theme_button.setText("밝은 모드" if self.display.dark else "다크 모드")
 
+    def _count_time(self) -> None:
+        """공부한 시간을 센다. 자리를 비운 시간은 넣지 않는다."""
+        name = MENU[self.stack.currentIndex()][0]
+        listening = self.speaker.active or self.speaker.recorder.stream is not None
+        if name not in NOT_STUDY and (listening or self.isActiveWindow() and hardware.idle_seconds() < AWAY):
+            self.db.reviews.add_time(name, TICK)
+
     # ---- 로컬 AI 상태 (화면이 멈추지 않도록 별도 스레드에서 확인) ----
     def check_ai(self) -> None:
         if self.pool.activeThreadCount() == 0:
@@ -386,6 +414,8 @@ class MainWindow(QMainWindow):
             event.ignore()
             return
         self.timer.stop()
+        self.clock.stop()
+        self.review.shutdown()
         self.pool.waitForDone(3000)
         self.documents.finish_recording()
         self.speaker.shutdown()

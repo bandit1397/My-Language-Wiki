@@ -106,3 +106,13 @@ def detect(data_path: Path) -> Hardware:
         free = 0.0
     gpu, vram = _gpu()
     return Hardware(_cpu_name(), os.cpu_count() or 1, _ram_gb(), gpu, vram, free)
+
+
+def idle_seconds() -> float:
+    """마지막으로 키보드나 마우스를 쓴 뒤 지난 시간. 무엇을 눌렀는지는 알 수 없다."""
+    class Info(ctypes.Structure):
+        _fields_ = [("size", ctypes.c_uint), ("time", ctypes.c_uint)]
+    info = Info(ctypes.sizeof(Info))
+    if not ctypes.windll.user32.GetLastInputInfo(ctypes.byref(info)):
+        return 0.0
+    return ((ctypes.windll.kernel32.GetTickCount() - info.time) & 0xFFFFFFFF) / 1000
