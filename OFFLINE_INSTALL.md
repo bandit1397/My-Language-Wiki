@@ -3,8 +3,8 @@
 ## 준비물
 
 - Windows 10(1809 이상) 또는 11, 64비트
-- `MyLanguageWiki-0.3.0-win64.zip` (개발 컴퓨터의 `dist` 폴더에 생성됨)
-- USB 등 파일을 옮길 방법과 디스크 여유 공간 1.5GB (AI를 쓰면 8GB 추가)
+- `MyLanguageWiki-0.4.0-win64.zip` (개발 컴퓨터의 `dist` 폴더에 생성됨)
+- USB 등 파일을 옮길 방법과 디스크 여유 공간 2GB (AI를 쓰면 8GB 추가)
 
 사무실 컴퓨터에 USB나 외부 프로그램을 쓰는 것이 허용되는지 먼저 담당자에게 확인하세요.
 
@@ -27,6 +27,7 @@
 
 - 기본 위치: `%LOCALAPPDATA%\MyLanguageWiki`
 - 휴대용: exe 옆에 빈 `portable.txt`를 만들면 exe 옆의 `MyLanguageWikiData`에 저장합니다.
+- 등록한 자료: 원본의 사본이 위 폴더의 `documents`에 저장됩니다. 원본만큼 디스크를 더 씁니다.
 - 백업: 프로그램을 끄고 위 폴더를 복사합니다. 암호화되지 않으므로 보관에 주의하세요.
 - 새 버전: 프로그램을 끄고 프로그램 폴더만 교체합니다. 사전은 프로그램 폴더의 `dictionary`에 들어 있어 함께 바뀌고, 단어장은 그대로 남습니다. `MyLanguageWikiData`는 지우지 마세요.
 

@@ -37,6 +37,11 @@ def database_path() -> Path:
     return data_dir() / "database" / "mlw.db"
 
 
+def originals_dir() -> Path:
+    """등록한 자료의 원본 사본."""
+    return data_dir() / "documents"
+
+
 def log_path() -> Path:
     return data_dir() / "logs" / "app.log"
 

@@ -15,6 +15,14 @@
 | pypinyin | MIT | 중국어 병음 |
 | spaCy, thinc, spacy-pkuseg 등 | MIT | 영어·중국어 구문 분석 |
 | en_core_web_sm, zh_core_web_sm 3.8.0 | MIT | 분석 모델. OntoNotes 5 등으로 학습 (모델에 동봉된 LICENSES_SOURCES) |
+| pypdfium2 (PDFium) | BSD-3-Clause / Apache-2.0 | PDF 읽기. AGPL인 PyMuPDF 대신 선택 |
+| olefile | BSD | 한글(HWP) 파일 구조 읽기. HWP 본문 해석은 직접 작성 |
+| RapidOCR, PP-OCR 모델 | Apache-2.0 | 글자 인식. 한국어 모델은 `dictbuild.fetch`로 받음 |
+| ONNX Runtime | MIT | 인식 모델 실행 |
+| OpenCV (headless) | Apache-2.0 | FFmpeg 파일은 배포본에서 뺀다 |
+| Pillow | MIT-CMU | 그림 읽기 |
+| pyclipper / Shapely (GEOS) | MIT / BSD (GEOS는 LGPL-2.1) | RapidOCR이 사용. 폴더 방식이라 DLL을 교체할 수 있다 |
+| Microsoft Visual C++ 런타임 DLL 3개 | Microsoft 재배포 조건 | ONNX Runtime에 필요 |
 | NumPy, pydantic, requests, Jinja2 등 | BSD / MIT / Apache-2.0 | spaCy가 사용. 개별 라이선스 전문은 공개 배포 전에 모은다 |
 
 이 프로젝트 자체의 라이선스는 아직 정하지 않았다. 배포본을 공개적으로 나눠 주기 전에 LGPLv3 전문 첨부 등 고지를 보완한다.
@@ -54,4 +62,4 @@ Open English WordNet은 알려진 라이선스를 적은 것으로, 공개 배�
 | EXAONE 3.5 2.4B | EXAONE 1.1 - NC | **비상업·연구 전용.** 결과물도 상업적으로 쓸 수 없어 업무용으로 쓰면 안 된다. 기본값에서 제외 |
 | Gemma 3 | 미확인 | 개발 컴퓨터에 설치되어 있음 |
 | BGE-M3 | MIT | 5단계 임베딩 후보 |
-| PyMuPDF | AGPL 또는 상용 | 배포 시 소스 공개 의무가 있다. 4단계에서 pypdf 등 대안과 비교 |
+| PyMuPDF | AGPL 또는 상용 | 배포 시 소스 공개 의무가 있어 쓰지 않는다 |

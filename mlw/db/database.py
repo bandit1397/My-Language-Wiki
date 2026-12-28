@@ -8,6 +8,7 @@ import sqlite3
 from pathlib import Path
 
 from . import schema
+from .documents import Documents
 
 LANGUAGES = {"en": "영어", "ja": "일본어", "zh": "중국어"}
 
@@ -26,13 +27,14 @@ class Database:
         except Exception:
             self.conn.close()
             raise
+        self.documents = Documents(self.conn)
 
     def close(self) -> None:
         self.conn.close()
 
     def counts(self) -> dict[str, int]:
         return {name: self.conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
-                for name, table in (("vocabulary", "vocabulary"), ("texts", "saved_texts"),
+                for name, table in (("vocabulary", "vocabulary"), ("texts", "saved_texts"), ("documents", "documents"),
                                     ("searches", "search_history"))}
 
     # ---- 단어장 -------------------------------------------------------

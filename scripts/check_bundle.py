@@ -8,7 +8,10 @@ allowed = [Path(p).resolve() for p in (sys.prefix, sys.base_prefix, "build")]
 entries = [e for part in toc if isinstance(part, list) for e in part]
 if not entries:
     sys.exit("check_bundle: no entries found")
+# onnxruntime 에 필요한 Microsoft Visual C++ 재배포 파일. 사무실 컴퓨터에 없을 수 있어 함께 넣는다
+runtime = {"msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll"}
 bad = [src for _, src, kind in entries if kind in ("BINARY", "EXTENSION")
+       and Path(src).name.lower() not in runtime
        and not any(Path(src).resolve().is_relative_to(a) for a in allowed)]
 for src in bad:
     print("outside:", src)

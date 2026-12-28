@@ -46,6 +46,23 @@ FILES = {
 }
 
 
+# 글자 인식 모델 (Apache-2.0). RapidOCR 패키지에 없는 한국어만 따로 받는다. 해시는 RapidOCR 이 공개한 값
+OCR = Path(__file__).resolve().parent.parent / "dictdata" / "ocr" / "korean_PP-OCRv5_rec_mobile.onnx"
+OCR_URL = "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/korean_PP-OCRv5_rec_mobile.onnx"
+OCR_SHA256 = "cd6e2ea50f6943ca7271eb8c56a877a5a90720b7047fe9c41a2e541a25773c9b"
+
+
+def fetch_ocr() -> None:
+    if OCR.exists():
+        return
+    OCR.parent.mkdir(parents=True, exist_ok=True)
+    with _open(OCR_URL) as r:
+        data = r.read()
+    if hashlib.sha256(data).hexdigest() != OCR_SHA256:
+        raise ValueError("글자 인식 모델의 해시가 다릅니다")
+    OCR.write_bytes(data)
+
+
 def _open(url: str):
     request = urllib.request.Request(url, headers={"User-Agent": "dictionary-builder", "Accept-Encoding": "gzip"})
     return urllib.request.urlopen(request, timeout=60)
@@ -80,6 +97,11 @@ def main() -> int:
     path = RAW / "manifest.json"
     manifest = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     failed = False
+    try:
+        fetch_ocr()
+    except Exception as exc:
+        failed = True
+        print(f"OCR 모델: 실패 {type(exc).__name__}: {exc}")
     with ThreadPoolExecutor(6) as pool:
         jobs = {name: pool.submit(fetch, name, url) for name, url in FILES.items()}
         for name, job in jobs.items():

@@ -14,11 +14,13 @@ $pyiArgs = @('-m', 'PyInstaller', '--noconfirm', '--log-level', 'WARN', '--windo
     '--collect-all', 'en_core_web_sm', '--collect-all', 'zh_core_web_sm',
     '--collect-all', 'sudachipy', '--collect-all', 'sudachidict_small', '--collect-data', 'pypinyin',
     '--collect-submodules', 'spacy.lang.en', '--collect-submodules', 'spacy.lang.zh', '--collect-submodules', 'spacy.pipeline',
+    '--collect-data', 'rapidocr', '--hidden-import', 'olefile', '--add-data', "$root\dictdata\ocr\korean_PP-OCRv5_rec_mobile.onnx;ocr",
     '--copy-metadata', 'spacy', '--copy-metadata', 'spacy-legacy', '--copy-metadata', 'thinc', '--copy-metadata', 'srsly',
     '--exclude-module', 'jieba', '--exclude-module', 'IPython', '--exclude-module', 'pytest',
     '--exclude-module', 'PySide6.QtNetwork', '--exclude-module', 'PySide6.QtQml',
     '--exclude-module', 'PySide6.QtQuick', '--exclude-module', 'tkinter',
     'scripts\launcher.py')
+if (-not (Test-Path "$root\dictdata\ocr\korean_PP-OCRv5_rec_mobile.onnx")) { throw 'OCR model missing. Run: python -m dictbuild.fetch' }
 & $py @pyiArgs
 if ($LASTEXITCODE -ne 0) { throw 'PyInstaller failed.' }
 
@@ -26,6 +28,8 @@ if ($LASTEXITCODE -ne 0) { throw 'PyInstaller failed.' }
 if ($LASTEXITCODE -ne 0) { throw 'Unexpected DLL in the package.' }
 
 $out = Join-Path $root 'dist\MyLanguageWiki'
+# Video support of OpenCV is not used.
+Remove-Item (Join-Path $out '_internal\cv2\opencv_videoio_ffmpeg*.dll')
 Copy-Item (Join-Path $PSScriptRoot 'selftest.bat') $out
 Copy-Item (Join-Path $PSScriptRoot '*.txt') $out
 Copy-Item (Join-Path $root 'LICENSES.md') $out

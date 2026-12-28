@@ -126,8 +126,10 @@ def test_upgrade_from_version_2_keeps_data(tmp_path, monkeypatch):
     path = tmp_path / "v2.db"
     with monkeypatch.context() as m:
         m.setattr(schema, "MIGRATIONS", schema.MIGRATIONS[:2])
-        old = Database(path)
-        old.save_text("你好。", "zh")
+        old = sqlite3.connect(path)
+        schema.migrate(old)
+        old.execute("INSERT INTO saved_texts(language,original,created_at) VALUES ('zh','你好。','2026-01-01')")
+        old.commit()
         old.close()
     new = Database(path)
     assert new.saved_texts()[0]["original"] == "你好。" and new.sentence_notes("zh", "你好。") == {}

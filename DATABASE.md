@@ -13,6 +13,10 @@
 | search_history | 검색 기록과 횟수 |
 | saved_texts | 사용자가 저장한 원문. 고치지 않고 그대로 보관한다 |
 | sentence_notes | 문장별 해석과 메모. AI가 만든 것(`ai`)과 사용자가 쓴 것(`user`)을 따로 보관한다 |
+| documents | 등록한 자료의 이름, 원래 위치, 해시, 처리 상태, 오류, 요약 정보(JSON) |
+| document_parts | 쪽·슬라이드·시트별 글. `original`은 처음 읽은 글, `edited`는 사용자가 고친 글, `method`는 글자 인식 여부 |
+| document_fts | 자료 전문 검색. `Documents.rebuild_index`로 다시 만들 수 있다 |
+| watched_files | 감시 폴더에서 이미 등록한 파일. 지운 자료를 다시 등록하지 않게 한다 |
 | settings | 설정 |
 
 ## 사전 (형식 2, 읽기 전용)

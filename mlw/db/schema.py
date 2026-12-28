@@ -163,6 +163,41 @@ MIGRATIONS: list[str] = [
         UNIQUE (language, sentence, kind)
     );
     """,
+    # 4: 등록한 자료. document_fts 는 document_parts 에서 언제든 다시 만들 수 있다
+    """
+    CREATE TABLE documents (
+        id INTEGER PRIMARY KEY,
+        name TEXT NOT NULL,
+        origin TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        sha256 TEXT UNIQUE,
+        stored TEXT NOT NULL DEFAULT '',
+        size INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL CHECK (status IN ('waiting','working','done','error')),
+        error TEXT NOT NULL DEFAULT '',
+        total INTEGER NOT NULL DEFAULT 0,
+        digest TEXT NOT NULL DEFAULT '{}',
+        added_at TEXT NOT NULL
+    );
+    CREATE INDEX idx_documents_status ON documents(status);
+    CREATE TABLE document_parts (
+        id INTEGER PRIMARY KEY,
+        document_id INTEGER NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+        position INTEGER NOT NULL,
+        label TEXT NOT NULL,
+        original TEXT NOT NULL,
+        edited TEXT,
+        method TEXT NOT NULL CHECK (method IN ('text','ocr')),
+        UNIQUE (document_id, position)
+    );
+    CREATE VIRTUAL TABLE document_fts USING fts5(
+        key, content='', contentless_delete=1, tokenize='unicode61 remove_diacritics 0');
+    CREATE TABLE watched_files (
+        path TEXT PRIMARY KEY,
+        size INTEGER NOT NULL,
+        modified INTEGER NOT NULL
+    ) WITHOUT ROWID;
+    """,
 ]
 
 

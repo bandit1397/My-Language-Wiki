@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import sqlite3
 import sys
 import tempfile
@@ -57,6 +58,8 @@ def self_test(report: Path) -> int:
                 ("일본어", "ja", "本を読んでいます。", "~ている"), ("중국어", "zh", "我把苹果吃完了。", "把자문"),
                 ("영어", "en", "The report was approved yesterday.", "수동태")):
             check(f"문장 분석: {name}", lambda x=lang, t=text, g=grammar: g in [p.name for p in analyze(t, x, words).grammar])
+        check("글자 인식 (네 언어)", _ocr_works)
+        check("PDF 읽기", lambda: _pdf_works(Path(tmp)))
         check("단어장 등록·삭제", lambda: db.add_vocabulary(words.entry(1), "뜻") and (db.delete_vocabulary(1) or not db.vocabulary()))
         check("외부 네트워크 차단", blocked)
         families = set(QFontDatabase.families())
@@ -76,6 +79,31 @@ def self_test(report: Path) -> int:
     lines.append("결과: " + ("실패한 항목이 있습니다." if failed else "모든 항목 정상"))
     report.write_text("\n".join(lines) + "\n", encoding="utf-8-sig")
     return 1 if failed else 0
+
+
+def _ocr_works() -> bool:
+    """시험 글자를 그려서 다시 읽는다."""
+    from PIL import Image, ImageDraw, ImageFont
+
+    from .ingest import ocr
+    fonts = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "Fonts"
+    page = Image.new("RGB", (900, 420), "white")
+    draw = ImageDraw.Draw(page)
+    lines = (("malgun.ttf", "회의는 금요일에 시작합니다"), ("segoeui.ttf", "The meeting was postponed"),
+             ("YuGothM.ttc", "カタカナを読む練習"), ("msyh.ttc", "会议推迟到下星期五"))
+    for i, (font, text) in enumerate(lines):
+        draw.text((40, 30 + i * 95), text, fill="black", font=ImageFont.truetype(str(fonts / font), 36))
+    read = ocr.recognize(page).replace(" ", "")
+    ocr.unload()
+    return all(text.replace(" ", "") in read for _, text in lines)
+
+
+def _pdf_works(folder: Path) -> bool:
+    from PIL import Image
+
+    from .ingest.extract import parts
+    Image.new("RGB", (300, 300), "white").save(folder / "test.pdf")
+    return [p.text for p in parts(folder / "test.pdf", "pdf", lambda image: "인식한 글")] == ["인식한 글"]
 
 
 def main() -> int:

@@ -479,19 +479,21 @@ class SentencePage(QWidget):
             self.refresh()
             self.message.emit("글을 저장했습니다.")
 
-    def load(self) -> None:
-        item = self.saved.currentItem()
-        if not item:
-            return
-        t = item.data(Qt.ItemDataRole.UserRole)
+    def open_text(self, text: str, language: str = "") -> None:
+        """다른 화면에서 보낸 글이나 저장한 글을 넣고 분석한다."""
         current = self.input.toPlainText()
         stored = {x["original"] for x in self.db.saved_texts()}
         if current.strip() and current not in stored and not confirm(
                 self, "불러오기", "입력 중인 글이 저장되지 않았습니다.\n버리고 불러올까요?", "버리고 불러오기"):
             return
-        self.input.setPlainText(t["original"])
-        self.language.setCurrentIndex(max(0, self.language.findData(t["language"] or "")))
+        self.input.setPlainText(text)
+        self.language.setCurrentIndex(max(0, self.language.findData(language)))
         self.start()
+
+    def load(self) -> None:
+        if item := self.saved.currentItem():
+            t = item.data(Qt.ItemDataRole.UserRole)
+            self.open_text(t["original"], t["language"] or "")
 
     def delete(self) -> None:
         item = self.saved.currentItem()
