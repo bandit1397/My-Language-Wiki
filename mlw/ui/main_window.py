@@ -122,7 +122,7 @@ class MainWindow(QMainWindow):
         self.home = HomePage(self.db, self.words, self.notice)
         self.dictionary = DictionaryPage(self.db, self.words, self.display)
         self.hanja = HanjaPage(self.words, self.display)
-        self.sentence = SentencePage(self.db, self.display)
+        self.sentence = SentencePage(self.db, self.words, self.display)
         self.vocabulary = VocabularyPage(self.db, self.display)
         self.settings = SettingsPage(self.db, self.words, self.display)
         ready = {"홈": self.home, "통합사전": self.dictionary, "한자사전": self.hanja, "문장 분석": self.sentence,
@@ -140,6 +140,7 @@ class MainWindow(QMainWindow):
         self.home.search_requested.connect(self.search_for)
         self.home.word_requested.connect(self.open_word)
         self.hanja.entry_requested.connect(self.open_entry)
+        self.sentence.entry_requested.connect(self.open_entry)
         self.dictionary.entry_requested.connect(self.open_entry)
         self.dictionary.hanja_requested.connect(self.open_hanja)
         self.dictionary.search_requested.connect(self.search_for)
@@ -172,7 +173,7 @@ class MainWindow(QMainWindow):
     def _shortcuts(self) -> None:
         for keys, action in (
             ("Ctrl+F", self.focus_search), ("Ctrl+D", self.toggle_theme), ("Ctrl+I", self.toggle_side),
-            ("Ctrl+S", self._save), ("Ctrl+1", lambda: self.go("홈")), ("Ctrl+2", lambda: self.go("통합사전")),
+            ("Ctrl+S", self._save), ("Ctrl+Return", self._analyze), ("Ctrl+Enter", self._analyze), ("Ctrl+1", lambda: self.go("홈")), ("Ctrl+2", lambda: self.go("통합사전")),
             ("Ctrl+3", lambda: self.go("문장 분석")), ("Ctrl+4", lambda: self.go("개인 단어장")), ("Ctrl+5", lambda: self.go("한자사전")),
             ("Ctrl+,", lambda: self.go("환경설정")), ("F11", self._fullscreen),
             ("Ctrl+=", lambda: self._zoom(1)), ("Ctrl++", lambda: self._zoom(1)), ("Ctrl+-", lambda: self._zoom(-1)),
@@ -233,6 +234,10 @@ class MainWindow(QMainWindow):
         if self.stack.currentWidget() is self.sentence:
             self.sentence.save()
 
+    def _analyze(self) -> None:
+        if self.stack.currentWidget() is self.sentence:
+            self.sentence.start()
+
     def _fullscreen(self) -> None:
         self.showNormal() if self.isFullScreen() else self.showFullScreen()
 
@@ -251,6 +256,7 @@ class MainWindow(QMainWindow):
         self.db.set_setting(key, value)
         if key == "ollama_port":
             self.check_ai()
+        if key in ("ollama_port", "ai_model"):
             return
         # 화면들이 같은 Display 객체를 공유하므로 내용만 바꾼다
         self.display.__dict__.update(theme.Display.from_settings(self.db.settings()).__dict__)
@@ -275,8 +281,10 @@ class MainWindow(QMainWindow):
     def _ai_status(self, status: ollama.OllamaStatus) -> None:
         self.ai_button.setText(status.text)
         self.settings.set_ai_status(status)
+        self.sentence.set_ai_status(status)
 
     def closeEvent(self, event) -> None:
         self.timer.stop()
         self.pool.waitForDone(3000)
+        self.sentence.shutdown()
         super().closeEvent(event)

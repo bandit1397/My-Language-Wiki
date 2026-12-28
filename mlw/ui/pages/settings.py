@@ -6,7 +6,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QFormLayout, QFrame, QHBoxL
                                QVBoxLayout, QWidget)
 
 from ... import __version__
-from ...core import hardware, ollama, paths
+from ...core import explain, hardware, ollama, paths
 from ..common import button, confirm, label
 from ..theme import Display, clamp
 
@@ -28,7 +28,10 @@ class SettingsPage(QWidget):
         self.port = self._spin(1024, 65535)
         self.port.setSuffix("")
         self.reading = QCheckBox("발음 표시 (발음기호·후리가나·병음)")
-        self.translation = QCheckBox("예문 번역 표시")
+        self.translation = QCheckBox("예문 번역과 AI 해석 표시")
+        self.korean_sound = QCheckBox("문장 분석에 한글 발음 표시 (참고용, 실제 소리와 다를 수 있음)")
+        self.model = QComboBox()
+        self.model.setMinimumHeight(30)
         self.sync()
         self.theme.currentIndexChanged.connect(lambda: self.changed.emit("theme", self.theme.currentData()))
         self.font_size.valueChanged.connect(lambda v: self.changed.emit("font_size", str(v)))
@@ -37,17 +40,23 @@ class SettingsPage(QWidget):
         self.reading.toggled.connect(lambda on: self.changed.emit("show_reading", "1" if on else "0"))
         self.translation.toggled.connect(lambda on: self.changed.emit("show_translation", "1" if on else "0"))
 
+        self.korean_sound.toggled.connect(lambda on: self.changed.emit("korean_sound", "1" if on else "0"))
+        self.model.activated.connect(lambda _: self.changed.emit("ai_model", self.model.currentText()))
+
         view = QFormLayout()
         view.addRow("화면", self.theme)
         view.addRow("글자 크기", self.font_size)
         view.addRow("한자 표제어 크기", self.cjk_size)
         view.addRow("", self.reading)
         view.addRow("", self.translation)
+        view.addRow("", self.korean_sound)
 
         self.ai_text = label("확인 중")
         ai = QFormLayout()
         ai.addRow("상태", self.ai_text)
+        ai.addRow("사용할 모델", self.model)
         ai.addRow("Ollama 포트", self.port)
+        ai.addRow("", label("모델 크기보다 약 1.2GB 많은 메모리가 비어 있어야 실행합니다. 부족하면 컴퓨터가 멈추지 않도록 실행하지 않고 알려 줍니다.", "muted"))
         ai.addRow("", self._row(button("다시 확인", self.check_ai.emit)))
 
         hw = hardware.detect(paths.data_dir())
@@ -117,7 +126,7 @@ class SettingsPage(QWidget):
     def sync(self) -> None:
         """단축키 등 다른 곳에서 바뀐 설정을 화면에 반영한다."""
         d = self.display
-        widgets = (self.theme, self.font_size, self.cjk_size, self.reading, self.translation, self.port)
+        widgets = (self.theme, self.font_size, self.cjk_size, self.reading, self.translation, self.port, self.korean_sound)
         for w in widgets:
             w.blockSignals(True)
         self.theme.setCurrentIndex(1 if d.dark else 0)
@@ -125,6 +134,7 @@ class SettingsPage(QWidget):
         self.cjk_size.setValue(d.cjk_size)
         self.reading.setChecked(d.show_reading)
         self.translation.setChecked(d.show_translation)
+        self.korean_sound.setChecked(self.db.settings().get("korean_sound") == "1")
         self.port.setValue(clamp(self.db.settings().get("ollama_port"), 1024, 65535, ollama.DEFAULT_PORT))
         for w in widgets:
             w.blockSignals(False)
@@ -132,6 +142,11 @@ class SettingsPage(QWidget):
     refresh = sync
 
     def set_ai_status(self, status: ollama.OllamaStatus) -> None:
+        if [self.model.itemText(i) for i in range(self.model.count())] != status.models:
+            self.model.clear()
+            self.model.addItems(status.models)
+        self.model.setEnabled(bool(status.models))
+        self.model.setCurrentText(explain.choose_model(status.models, self.db.settings().get("ai_model", "")))
         if not status.running:
             self.ai_text.setText("꺼짐 - Ollama가 설치되지 않았거나 실행 중이 아닙니다. 사전·단어장은 AI 없이도 사용할 수 있습니다.")
         elif not status.models:

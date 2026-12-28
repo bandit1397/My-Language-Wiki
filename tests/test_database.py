@@ -110,3 +110,25 @@ def test_failed_migration_rolls_back(monkeypatch):
         schema.migrate(conn)
     assert conn.execute("SELECT COUNT(*) FROM sqlite_master").fetchone()[0] == 0
     assert conn.execute("PRAGMA user_version").fetchone()[0] == 0
+
+
+def test_ai_and_user_notes_are_kept_apart(db):
+    db.save_sentence_note("en", "Hi.", "ai", "안녕.", model="m", details={"points": [["Hi", "인사"]]})
+    db.save_sentence_note("en", "Hi.", "user", "안녕하세요.", note="메모")
+    db.save_sentence_note("en", "Hi.", "ai", "안녕!", model="m")
+    notes = db.sentence_notes("en", "Hi.")
+    assert notes["ai"]["translation"] == "안녕!" and notes["user"]["translation"] == "안녕하세요."
+    db.delete_sentence_note("en", "Hi.", "ai")
+    assert list(db.sentence_notes("en", "Hi.")) == ["user"]
+
+
+def test_upgrade_from_version_2_keeps_data(tmp_path, monkeypatch):
+    path = tmp_path / "v2.db"
+    with monkeypatch.context() as m:
+        m.setattr(schema, "MIGRATIONS", schema.MIGRATIONS[:2])
+        old = Database(path)
+        old.save_text("你好。", "zh")
+        old.close()
+    new = Database(path)
+    assert new.saved_texts()[0]["original"] == "你好。" and new.sentence_notes("zh", "你好。") == {}
+    new.close()

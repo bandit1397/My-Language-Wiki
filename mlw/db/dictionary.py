@@ -183,13 +183,13 @@ class IncompatibleDictionary(RuntimeError):
 
 class Dictionary:
     def __init__(self, conn: sqlite3.Connection, is_sample: bool):
-        self.conn, self.is_sample = conn, is_sample
+        self.conn, self.is_sample, self.path = conn, is_sample, None
         conn.row_factory = sqlite3.Row
 
     @classmethod
     def open(cls, path: Path) -> "Dictionary":
         # immutable: 읽기 전용 폴더나 USB 에서도 열리고, 사전 파일에 어떤 것도 쓰지 않는다
-        conn = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro&immutable=1", uri=True)
+        conn = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro&immutable=1", uri=True, check_same_thread=False)
         try:
             row = conn.execute("SELECT value FROM meta WHERE key='format'").fetchone()
             if row is None or row[0] != str(FORMAT):
@@ -197,12 +197,14 @@ class Dictionary:
         except Exception:
             conn.close()
             raise
-        return cls(conn, False)
+        result = cls(conn, False)
+        result.path = path
+        return result
 
     @classmethod
     def sample(cls) -> "Dictionary":
         data = json.loads(_SAMPLE.read_text(encoding="utf-8"))
-        conn = sqlite3.connect(":memory:")
+        conn = sqlite3.connect(":memory:", check_same_thread=False)
         writer = DictionaryWriter(conn)
         meta = data["source"]
         source_id = writer.add_source(meta["name"], meta["license"], "sample", version=meta["version"])
@@ -221,6 +223,29 @@ class Dictionary:
 
     def close(self) -> None:
         self.conn.close()
+
+    def examples(self, entry_ids: list[int], limit: int = 3) -> list[dict]:
+        """여러 표제어의 예문. 앞에 준 표제어를 먼저 쓴다."""
+        found: dict[int, dict] = {}
+        for entry_id in entry_ids:
+            for r in self.conn.execute("""SELECT x.* FROM entry_examples l JOIN examples x ON x.id=l.example_id
+                                          WHERE l.entry_id=? ORDER BY (x.ko<>'') DESC, l.position LIMIT 1""", (entry_id,)):
+                found.setdefault(r["id"], dict(r))
+            if len(found) >= limit:
+                break
+        return list(found.values())
+
+    def clone(self) -> "Dictionary":
+        """다른 스레드에서 쓸 별도 연결."""
+        return Dictionary.open(self.path) if self.path else Dictionary.sample()
+
+    def candidates(self, language: str, word: str, limit: int = 8) -> list[dict]:
+        """표기(또는 가나 읽기)가 정확히 같은 표제어를 흔한 순서로."""
+        return [dict(r) for r in self.conn.execute(
+            """SELECT e.id, e.headword, e.alt_form, e.reading, e.level, e.zipf, e.conjugation FROM search_keys k
+               JOIN entries e ON e.id=k.entry_id WHERE k.key=? AND k.kind IN (?,?) AND k.language=?
+               ORDER BY k.kind, k.rank LIMIT ?""",
+            (textutil.normalize(word), WORD, READING, language, limit))]
 
     def counts(self) -> dict[str, int]:
         return {r["language"]: r["n"] for r in self.conn.execute(

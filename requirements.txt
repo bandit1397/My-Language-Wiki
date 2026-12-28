@@ -1,1 +1,8 @@
 PySide6-Essentials==6.12.1
+# 문장 분석 (모두 오프라인 작동)
+SudachiPy==0.7.0
+sudachidict-small==20261015
+pypinyin==0.56.0
+spacy==3.8.21
+en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
+zh_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/zh_core_web_sm-3.8.0/zh_core_web_sm-3.8.0-py3-none-any.whl

@@ -45,14 +45,23 @@ class _MemoryStatus(ctypes.Structure):
     ]
 
 
-def _ram_gb() -> float:
+def _memory(field: str) -> float:
     try:
         status = _MemoryStatus()
         status.dwLength = ctypes.sizeof(status)
         ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status))
-        return status.ullTotalPhys / GB
+        return getattr(status, field) / GB
     except (AttributeError, OSError):
         return 0.0
+
+
+def _ram_gb() -> float:
+    return _memory("ullTotalPhys")
+
+
+def available_ram_gb() -> float:
+    """지금 바로 쓸 수 있는 메모리."""
+    return _memory("ullAvailPhys")
 
 
 def _cpu_name() -> str:

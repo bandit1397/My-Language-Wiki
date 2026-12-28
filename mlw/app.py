@@ -18,6 +18,7 @@ def self_test(report: Path) -> int:
     from .core.search import search
     from .db.database import Database
     from .db.dictionary import open_best
+    from .nlp.analyzer import analyze
     from .ui import theme
     from .ui.main_window import MainWindow
 
@@ -52,6 +53,10 @@ def self_test(report: Path) -> int:
         for name, query, expected in (("영어", "apple", "apple"), ("일본어", "べんきょう", "勉強"),
                                       ("중국어 병음", "xuexi", "学习"), ("초성", "ㅎㄱ", ""), ("일본어 활용형", "食べました", "食べる")):
             check(f"검색: {name}", lambda q=query, x=expected: (h := search(words, q)) and x in h[0].headword)
+        for name, lang, text, grammar in (
+                ("일본어", "ja", "本を読んでいます。", "~ている"), ("중국어", "zh", "我把苹果吃完了。", "把자문"),
+                ("영어", "en", "The report was approved yesterday.", "수동태")):
+            check(f"문장 분석: {name}", lambda x=lang, t=text, g=grammar: g in [p.name for p in analyze(t, x, words).grammar])
         check("단어장 등록·삭제", lambda: db.add_vocabulary(words.entry(1), "뜻") and (db.delete_vocabulary(1) or not db.vocabulary()))
         check("외부 네트워크 차단", blocked)
         families = set(QFontDatabase.families())

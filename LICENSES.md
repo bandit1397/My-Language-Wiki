@@ -11,6 +11,11 @@
 | SQLite | Public Domain | |
 | PyInstaller 부트로더 | GPL + 배포 예외 | 만든 프로그램의 라이선스를 제한하지 않는다 |
 | 샘플 사전 | 이 프로젝트에서 작성 | |
+| SudachiPy, SudachiDict-small | Apache-2.0 | 일본어 분석. 사전에 UniDic 등 다른 자료가 들어 있어 공개 배포 전에 동봉된 고지를 확인 |
+| pypinyin | MIT | 중국어 병음 |
+| spaCy, thinc, spacy-pkuseg 등 | MIT | 영어·중국어 구문 분석 |
+| en_core_web_sm, zh_core_web_sm 3.8.0 | MIT | 분석 모델. OntoNotes 5 등으로 학습 (모델에 동봉된 LICENSES_SOURCES) |
+| NumPy, pydantic, requests, Jinja2 등 | BSD / MIT / Apache-2.0 | spaCy가 사용. 개별 라이선스 전문은 공개 배포 전에 모은다 |
 
 이 프로젝트 자체의 라이선스는 아직 정하지 않았다. 배포본을 공개적으로 나눠 주기 전에 LGPLv3 전문 첨부 등 고지를 보완한다.
 
@@ -38,14 +43,14 @@
 EDRDG·CC-CEDICT·한국어기초사전의 조건은 원문 페이지나 배포 저장소의 설명으로 확인했다. Unihan, KanjiVG, OpenCC, wordfreq,
 Open English WordNet은 알려진 라이선스를 적은 것으로, 공개 배포 전에 원문을 다시 확인한다.
 
-사전을 만들 때만 쓰는 도구(배포본에 없음): SudachiPy·SudachiDict(Apache-2.0), jieba·pypinyin(MIT), NumPy(BSD), msgpack(Apache-2.0).
+사전을 만들 때만 쓰는 도구(배포본에 없음): jieba(MIT), msgpack(Apache-2.0).
 
 ## 도입 검토
 
 | 구성 요소 | 라이선스 | 판단 |
 |---|---|---|
 | Wiktionary | 미확인 | 어원 자료로 검토할 때 확인 |
-| Qwen3 4B | Apache-2.0 | 기본 AI 모델 후보 |
+| Qwen3 4B | Apache-2.0 | 기본으로 고르는 AI 모델. 배포본에는 들어 있지 않음 |
 | EXAONE 3.5 2.4B | EXAONE 1.1 - NC | **비상업·연구 전용.** 결과물도 상업적으로 쓸 수 없어 업무용으로 쓰면 안 된다. 기본값에서 제외 |
 | Gemma 3 | 미확인 | 개발 컴퓨터에 설치되어 있음 |
 | BGE-M3 | MIT | 5단계 임베딩 후보 |

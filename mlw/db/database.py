@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import json
 import sqlite3
 from pathlib import Path
 
@@ -100,6 +101,29 @@ class Database:
     def delete_text(self, text_id: int) -> None:
         with self.conn:
             self.conn.execute("DELETE FROM saved_texts WHERE id=?", (text_id,))
+
+    # ---- 문장 해석 (AI 가 만든 것과 사용자가 쓴 것을 따로 둔다) --------
+    def sentence_notes(self, language: str, sentence: str) -> dict[str, dict]:
+        result = {}
+        for row in self.conn.execute("SELECT * FROM sentence_notes WHERE language=? AND sentence=?", (language, sentence)):
+            result[row["kind"]] = {**dict(row), "details": json.loads(row["details"])}
+        return result
+
+    def save_sentence_note(self, language: str, sentence: str, kind: str, translation: str, literal: str = "",
+                           note: str = "", model: str = "", details: dict | None = None) -> None:
+        with self.conn:
+            self.conn.execute(
+                """INSERT INTO sentence_notes(language,sentence,kind,model,translation,literal,note,details,updated_at)
+                   VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(language,sentence,kind) DO UPDATE SET model=excluded.model,
+                   translation=excluded.translation, literal=excluded.literal, note=excluded.note,
+                   details=excluded.details, updated_at=excluded.updated_at""",
+                (language, sentence, kind, model, translation, literal, note,
+                 json.dumps(details or {}, ensure_ascii=False), _now()))
+
+    def delete_sentence_note(self, language: str, sentence: str, kind: str) -> None:
+        with self.conn:
+            self.conn.execute("DELETE FROM sentence_notes WHERE language=? AND sentence=? AND kind=?",
+                              (language, sentence, kind))
 
     # ---- 설정 ---------------------------------------------------------
     def settings(self) -> dict[str, str]:

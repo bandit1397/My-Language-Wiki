@@ -12,6 +12,7 @@
 | vocabulary | 개인 단어장. 사전이 바뀌어도 남도록 표시 내용을 복사하고 `entry_key`로 사전과 연결한다 |
 | search_history | 검색 기록과 횟수 |
 | saved_texts | 사용자가 저장한 원문. 고치지 않고 그대로 보관한다 |
+| sentence_notes | 문장별 해석과 메모. AI가 만든 것(`ai`)과 사용자가 쓴 것(`user`)을 따로 보관한다 |
 | settings | 설정 |
 
 ## 사전 (형식 2, 읽기 전용)

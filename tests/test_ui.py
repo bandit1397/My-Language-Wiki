@@ -1,9 +1,11 @@
+import time
+
 import pytest
 from PySide6.QtCore import QCoreApplication, QEvent, QUrl
 from PySide6.QtWidgets import QApplication
 
 from mlw import app as mlw_app
-from mlw.core import netguard, ollama
+from mlw.core import explain, netguard, ollama
 from mlw.ui import main_window as mw
 from mlw.ui.pages import dictionary, sentence, vocabulary
 
@@ -86,26 +88,92 @@ def test_vocabulary_flow(window, db):
     assert db.vocabulary() == [] and table.rowCount() == 0
 
 
+def analyzed(window, text):
+    """분석이 끝날 때까지 기다린다."""
+    p = window.sentence
+    window.go("문장 분석")
+    p.input.setPlainText(text)
+    p.analyze_button.click()
+    wait(lambda: not p.waiting)
+    return p
+
+
+def wait(done, seconds=20):
+    end = time.monotonic() + seconds
+    while not done():
+        assert time.monotonic() < end, "시간 초과"
+        QCoreApplication.processEvents()
+        time.sleep(0.005)
+
+
 def test_sentence_save_load_delete(window, db):
     window.go("문장 분석")
     p = window.sentence
-    assert not p.save_button.isEnabled()
+    assert not p.save_button.isEnabled() and not p.analyze_button.isEnabled()
     p.input.setPlainText("你好。你去哪儿？")
-    assert "중국어 · 2문장" in p.preview.toPlainText()
+    assert "중국어 · 2문장" in p.info.text()
     p.save_button.click()
     assert db.saved_texts()[0]["language"] == "zh"
     p.input.clear()
     p.saved.setCurrentRow(0)
     p.load_button.click()
     assert p.input.toPlainText() == "你好。你去哪儿？"
+    wait(lambda: not p.waiting)
     p.delete_button.click()
     assert db.saved_texts() == []
 
 
-def test_html_in_user_text_is_escaped(window):
+def test_every_sentence_is_analyzed(window, db):
+    p = analyzed(window, "我学习。你好。我学习。")
+    assert p.sentences.count() == 3 and all(r is not None for r, _ in p.results.values())
+    assert "xué" in p.detail.toPlainText()
+    entry_id = next(t.entry_id for t in p.results[p.key()][0].tokens if t.surface == "学习")
+    p._clicked(QUrl(f"save:{entry_id}"))
+    assert db.vocabulary()[0]["headword"] == "学习"
+    p._clicked(QUrl(f"entry:{entry_id}"))
+    assert page(window) is window.dictionary
+
+
+def test_korean_cannot_be_analyzed(window):
     window.go("문장 분석")
-    window.sentence.input.setPlainText('<img src="http://x/a.png"><b>hi</b>')
-    assert "<b>hi</b>" in window.sentence.preview.toPlainText()
+    window.sentence.input.setPlainText("안녕하세요.")
+    assert not window.sentence.analyze_button.isEnabled()
+
+
+def test_ai_result_is_labelled_and_user_edit_is_separate(window, db, monkeypatch):
+    monkeypatch.setattr(explain.Job, "run", lambda self: explain.Explanation("나는 공부한다.", model=self.model))
+    p = analyzed(window, "我学习。")
+    p.set_ai_status(ollama.OllamaStatus(False))
+    assert not p.ai_button.isEnabled()
+    p.set_ai_status(ollama.OllamaStatus(True, ["fake:1b"]))
+    p.ai_button.click()
+    wait(lambda: not p.jobs)
+    assert "AI 생성 · fake:1b" in p.detail.toPlainText() and "나는 공부한다." in p.detail.toPlainText()
+    p.store_note(p.key(), "저는 공부합니다.", "", "")
+    notes = db.sentence_notes("zh", "我学习。")
+    assert notes["ai"]["translation"] == "나는 공부한다." and notes["user"]["translation"] == "저는 공부합니다."
+    assert "내 해석" in p.detail.toPlainText()
+    p.remove_ai_button.click()
+    assert "AI 생성" not in p.detail.toPlainText() and "저는 공부합니다." in p.detail.toPlainText()
+
+
+def test_ai_failure_is_shown(window, db, monkeypatch):
+    def fail(self):
+        raise explain.ExplainError("메모리가 부족해 AI를 실행하지 않았습니다.")
+    monkeypatch.setattr(explain.Job, "run", fail)
+    p = analyzed(window, "我学习。")
+    p.set_ai_status(ollama.OllamaStatus(True, ["fake:1b"]))
+    p.ai_button.click()
+    wait(lambda: not p.jobs)
+    assert "메모리가 부족" in p.detail.toPlainText() and db.sentence_notes("zh", "我学习。") == {}
+
+
+def test_html_in_user_text_is_escaped(window, db):
+    p = analyzed(window, 'I say <img src="http://x/a.png"><b>hi</b>')
+    db.save_sentence_note(*p.key(), "ai", "<b>해석</b>", model="<i>m</i>", details={"points": [["<u>", "<s>설명"]]})
+    p._show()
+    text = p.detail.toPlainText()
+    assert "<b>hi</b>" in text and "<b>해석</b>" in text and "<i>m</i>" in text and "<s>설명" in text
 
 
 def test_theme_font_and_reading_settings(window, db):

@@ -11,6 +11,11 @@ $version = & $py -c 'import mlw; print(mlw.__version__)'
 $pyiArgs = @('-m', 'PyInstaller', '--noconfirm', '--log-level', 'WARN', '--windowed', '--onedir',
     '--name', 'MyLanguageWiki', '--paths', $root, '--specpath', 'build',
     '--add-data', "$root\mlw\data\sample_dictionary.json;mlw/data",
+    '--collect-all', 'en_core_web_sm', '--collect-all', 'zh_core_web_sm',
+    '--collect-all', 'sudachipy', '--collect-all', 'sudachidict_small', '--collect-data', 'pypinyin',
+    '--collect-submodules', 'spacy.lang.en', '--collect-submodules', 'spacy.lang.zh', '--collect-submodules', 'spacy.pipeline',
+    '--copy-metadata', 'spacy', '--copy-metadata', 'spacy-legacy', '--copy-metadata', 'thinc', '--copy-metadata', 'srsly',
+    '--exclude-module', 'jieba', '--exclude-module', 'IPython', '--exclude-module', 'pytest',
     '--exclude-module', 'PySide6.QtNetwork', '--exclude-module', 'PySide6.QtQml',
     '--exclude-module', 'PySide6.QtQuick', '--exclude-module', 'tkinter',
     'scripts\launcher.py')

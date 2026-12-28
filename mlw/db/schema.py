@@ -147,6 +147,22 @@ MIGRATIONS: list[str] = [
     DROP TABLE dictionary_entries;
     DROP TABLE sources;
     """,
+    # 3: 문장별 해석과 메모. AI 가 만든 것과 사용자가 쓴 것을 따로 보관한다
+    """
+    CREATE TABLE sentence_notes (
+        id INTEGER PRIMARY KEY,
+        language TEXT NOT NULL REFERENCES languages(code),
+        sentence TEXT NOT NULL,
+        kind TEXT NOT NULL CHECK (kind IN ('ai','user')),
+        model TEXT NOT NULL DEFAULT '',
+        translation TEXT NOT NULL DEFAULT '',
+        literal TEXT NOT NULL DEFAULT '',
+        note TEXT NOT NULL DEFAULT '',
+        details TEXT NOT NULL DEFAULT '{}',
+        updated_at TEXT NOT NULL,
+        UNIQUE (language, sentence, kind)
+    );
+    """,
 ]
 
 

@@ -11,8 +11,14 @@ mlw/
     english.py      영어 규칙 변화형의 원형 찾기
     textutil.py     정규화, 초성, 병음, 언어 감지, 문장 분리
     ollama.py       로컬 AI 상태
+    explain.py      로컬 AI 해석: 메모리 확인, 요청, 응답 검사, 취소
     hardware.py     컴퓨터 사양
     applog.py       원문을 남기지 않는 오류 기록
+  nlp/              AI 없이 하는 문장 분석
+    japanese.py     SudachiPy + 조사·조동사·문형 규칙
+    chinese.py      사전과 빈도로 단어 나누기, pypinyin, spaCy, 문법 규칙
+    english.py      spaCy 구문 분석, 절과 구, 문법 규칙
+    hangul.py       한글 발음 표기 (참고용)
   db/
     schema.py       개인 자료의 마이그레이션
     database.py     개인 자료 읽기·쓰기
@@ -60,4 +66,12 @@ tests/
 
 ## 스레드
 
-SQLite 연결은 화면 스레드에서만 쓴다. Ollama 확인은 별도 스레드에서 하고 Qt 신호로 결과를 전달한다.
+개인 자료의 SQLite 연결은 화면 스레드에서만 쓴다. 문장 분석은 사전을 따로 하나 더 열어(`Dictionary.clone`) 작업 스레드에서 한다.
+Ollama 확인과 AI 해석도 각각 별도 스레드에서 하고 Qt 신호로 결과를 전달한다.
+
+## 문장 분석과 AI의 역할
+
+- 단어, 발음, 품사, 활용, 문장 성분, 문법 항목은 분석기와 규칙으로 찾는다. AI에 맡기지 않는다.
+- AI는 해석, 직역, 짧은 해설, 예문만 만든다. 원문에 없는 표현을 설명한 항목은 버린다.
+- AI 결과(`kind='ai'`)와 사용자가 쓴 해석(`kind='user'`)은 따로 저장한다. 고쳐도 AI의 원래 답이 남는다.
+- 모델을 올리기 전에 `모델 크기 + 1.2GB`가 비어 있는지 확인한다. 이 확인을 없애지 않는다. CPU로만 실행하고 코어 하나를 남긴다.

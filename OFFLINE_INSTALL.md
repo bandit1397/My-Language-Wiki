@@ -3,8 +3,8 @@
 ## 준비물
 
 - Windows 10(1809 이상) 또는 11, 64비트
-- `MyLanguageWiki-0.2.0-win64.zip` (개발 컴퓨터의 `dist` 폴더에 생성됨)
-- USB 등 파일을 옮길 방법과 디스크 여유 공간 1GB
+- `MyLanguageWiki-0.3.0-win64.zip` (개발 컴퓨터의 `dist` 폴더에 생성됨)
+- USB 등 파일을 옮길 방법과 디스크 여유 공간 1.5GB (AI를 쓰면 8GB 추가)
 
 사무실 컴퓨터에 USB나 외부 프로그램을 쓰는 것이 허용되는지 먼저 담당자에게 확인하세요.
 
@@ -30,6 +30,28 @@
 - 백업: 프로그램을 끄고 위 폴더를 복사합니다. 암호화되지 않으므로 보관에 주의하세요.
 - 새 버전: 프로그램을 끄고 프로그램 폴더만 교체합니다. 사전은 프로그램 폴더의 `dictionary`에 들어 있어 함께 바뀌고, 단어장은 그대로 남습니다. `MyLanguageWikiData`는 지우지 마세요.
 
-## 로컬 AI (지금은 필요 없음)
+## 로컬 AI (선택 사항)
 
-2단계까지는 AI를 사용하는 기능이 없습니다. 3단계에서 Ollama 설치 파일과 모델을 USB로 옮기는 방법을 시험한 뒤 이 문서에 추가합니다.
+사전, 한자, 단어장, 단어·문법 분석은 AI 없이 됩니다. AI는 문장 전체의 해석과 해설에만 씁니다.
+
+> 아래 절차 중 모델 복사 도구는 시험했지만, **인터넷이 없는 컴퓨터에 설치해 끝까지 실행하는 것은 아직 시험하지 않았습니다.**
+> 사무실 컴퓨터에 프로그램을 설치해도 되는지 먼저 담당자에게 확인하세요.
+
+**필요한 메모리:** 모델 크기보다 약 1.2GB 많은 메모리가 비어 있어야 합니다. qwen3:4b는 약 3.5GB입니다.
+전체 메모리가 아니라 *지금 비어 있는* 메모리입니다. 부족하면 프로그램이 AI를 실행하지 않고 알려 줍니다.
+
+인터넷이 되는 컴퓨터에서:
+
+1. https://ollama.com/download 에서 Windows용 설치 파일을 받아 USB에 넣습니다.
+2. 이 저장소 폴더에서 모델을 USB로 복사합니다. (`E:`는 USB 드라이브)
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts\export_model.ps1 -Model qwen3:4b -To E:\ollama-models
+   ```
+
+사무실 컴퓨터에서:
+
+1. Ollama를 설치하고 작업 표시줄 아이콘에서 종료합니다.
+2. USB의 `ollama-models` 안에 있는 `blobs`와 `manifests` 폴더를 `%USERPROFILE%\.ollama\models`에 복사합니다.
+3. Ollama를 다시 켭니다. My Language Wiki 위쪽에 "로컬 AI: 켜짐 (모델 1개)"이 나오면 됩니다.
+4. [SECURITY.md](SECURITY.md)의 "Ollama 클라우드 끄기"도 적용하세요.

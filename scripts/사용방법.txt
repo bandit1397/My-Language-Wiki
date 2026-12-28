@@ -5,6 +5,9 @@ My Language Wiki - 인터넷이 없는 컴퓨터에서 사용하기
 2. selftest.bat 을 두 번 눌러 "모든 항목 정상"이 나오는지 확인합니다.
 3. MyLanguageWiki.exe 를 실행합니다. 설치, 인터넷, 관리자 권한은 필요 없습니다.
 
+AI 없이도 사전, 한자, 단어장, 문장의 단어·문법 분석이 됩니다.
+AI 해석을 쓰려면 Ollama를 따로 설치해야 합니다. 저장소의 OFFLINE_INSTALL.md 를 보세요.
+
 내 자료 위치
 - 기본: C:\Users\사용자이름\AppData\Local\MyLanguageWiki
 - USB에 자료까지 함께 두려면 처음 실행하기 전에 MyLanguageWiki.exe 옆에 portable.txt 라는
