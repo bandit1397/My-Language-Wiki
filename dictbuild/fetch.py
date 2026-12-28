@@ -46,21 +46,30 @@ FILES = {
 }
 
 
-# 글자 인식 모델 (Apache-2.0). RapidOCR 패키지에 없는 한국어만 따로 받는다. 해시는 RapidOCR 이 공개한 값
-OCR = Path(__file__).resolve().parent.parent / "dictdata" / "ocr" / "korean_PP-OCRv5_rec_mobile.onnx"
-OCR_URL = "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/korean_PP-OCRv5_rec_mobile.onnx"
-OCR_SHA256 = "cd6e2ea50f6943ca7271eb8c56a877a5a90720b7047fe9c41a2e541a25773c9b"
+DATA = RAW.parent
+_E5 = "https://huggingface.co/Xenova/multilingual-e5-small/resolve/761b726dd34f/"
+# 모델 파일: 위치 → (주소, SHA-256). 버전을 고정하고 해시가 다르면 쓰지 않는다
+MODELS = {
+    # 글자 인식 (Apache-2.0). RapidOCR 패키지에 없는 한국어만 따로 받는다. 해시는 RapidOCR 이 공개한 값
+    "ocr/korean_PP-OCRv5_rec_mobile.onnx": (
+        "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/korean_PP-OCRv5_rec_mobile.onnx",
+        "cd6e2ea50f6943ca7271eb8c56a877a5a90720b7047fe9c41a2e541a25773c9b"),
+    # 의미 검색 (MIT, intfloat/multilingual-e5-small 의 8비트 ONNX 변환본). 해시는 처음 받아 시험한 파일의 값
+    "embedding/model.onnx": (_E5 + "onnx/model_int8.onnx", "4d24e2bc01a447951524466ef533e52944bf48509e6552810bcee1a2711cb02c"),
+    "embedding/tokenizer.json": (_E5 + "tokenizer.json", "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39"),
+}
 
 
-def fetch_ocr() -> None:
-    if OCR.exists():
+def fetch_model(name: str) -> None:
+    target, (url, expected) = DATA / name, MODELS[name]
+    if target.exists():
         return
-    OCR.parent.mkdir(parents=True, exist_ok=True)
-    with _open(OCR_URL) as r:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with _open(url) as r:
         data = r.read()
-    if hashlib.sha256(data).hexdigest() != OCR_SHA256:
-        raise ValueError("글자 인식 모델의 해시가 다릅니다")
-    OCR.write_bytes(data)
+    if hashlib.sha256(data).hexdigest() != expected:
+        raise ValueError("모델 파일의 해시가 다릅니다")
+    target.write_bytes(data)
 
 
 def _open(url: str):
@@ -97,11 +106,12 @@ def main() -> int:
     path = RAW / "manifest.json"
     manifest = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     failed = False
-    try:
-        fetch_ocr()
-    except Exception as exc:
-        failed = True
-        print(f"OCR 모델: 실패 {type(exc).__name__}: {exc}")
+    for name in MODELS:
+        try:
+            fetch_model(name)
+        except Exception as exc:
+            failed = True
+            print(f"{name}: 실패 {type(exc).__name__}: {exc}")
     with ThreadPoolExecutor(6) as pool:
         jobs = {name: pool.submit(fetch, name, url) for name, url in FILES.items()}
         for name, job in jobs.items():

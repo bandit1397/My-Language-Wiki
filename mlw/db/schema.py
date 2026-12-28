@@ -198,6 +198,83 @@ MIGRATIONS: list[str] = [
         modified INTEGER NOT NULL
     ) WITHOUT ROWID;
     """,
+    # 5: 개인 Wiki. wiki_fts, wiki_links, embeddings 는 다시 만들 수 있는 파생 자료이다
+    """
+    CREATE TABLE wiki_pages (
+        id INTEGER PRIMARY KEY,
+        uid TEXT NOT NULL UNIQUE,
+        title TEXT NOT NULL,
+        title_key TEXT NOT NULL UNIQUE,
+        category TEXT NOT NULL,
+        language TEXT NOT NULL DEFAULT '',
+        level TEXT NOT NULL DEFAULT '',
+        body TEXT NOT NULL,
+        author TEXT NOT NULL CHECK (author IN ('user','auto','ai')),
+        origin TEXT UNIQUE,
+        source TEXT NOT NULL DEFAULT '',
+        document_id INTEGER REFERENCES documents(id) ON DELETE SET NULL,
+        checked INTEGER NOT NULL DEFAULT 0,
+        checked_at TEXT NOT NULL DEFAULT '',
+        study_count INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+    );
+    CREATE TABLE wiki_versions (
+        id INTEGER PRIMARY KEY,
+        page_id INTEGER NOT NULL REFERENCES wiki_pages(id) ON DELETE CASCADE,
+        title TEXT NOT NULL,
+        body TEXT NOT NULL,
+        author TEXT NOT NULL,
+        note TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL
+    );
+    CREATE INDEX idx_wiki_versions_page ON wiki_versions(page_id);
+    CREATE TABLE wiki_tags (
+        page_id INTEGER NOT NULL REFERENCES wiki_pages(id) ON DELETE CASCADE,
+        tag TEXT NOT NULL,
+        PRIMARY KEY (page_id, tag)
+    ) WITHOUT ROWID;
+    CREATE TABLE wiki_links (
+        page_id INTEGER NOT NULL REFERENCES wiki_pages(id) ON DELETE CASCADE,
+        target_key TEXT NOT NULL,
+        target TEXT NOT NULL,
+        PRIMARY KEY (page_id, target_key)
+    ) WITHOUT ROWID;
+    CREATE INDEX idx_wiki_links_target ON wiki_links(target_key);
+    CREATE TABLE wiki_proposals (
+        id INTEGER PRIMARY KEY,
+        page_id INTEGER NOT NULL REFERENCES wiki_pages(id) ON DELETE CASCADE,
+        body TEXT NOT NULL,
+        reason TEXT NOT NULL,
+        author TEXT NOT NULL CHECK (author IN ('user','auto','ai')),
+        created_at TEXT NOT NULL
+    );
+    CREATE TABLE wiki_dismissed (origin TEXT PRIMARY KEY) WITHOUT ROWID;
+    CREATE TABLE wiki_exports (path TEXT PRIMARY KEY, hash TEXT NOT NULL) WITHOUT ROWID;
+    CREATE VIRTUAL TABLE wiki_fts USING fts5(
+        key, content='', contentless_delete=1, tokenize='unicode61 remove_diacritics 0');
+    CREATE TABLE embeddings (
+        kind TEXT NOT NULL CHECK (kind IN ('page','part')),
+        ref_id INTEGER NOT NULL,
+        chunk INTEGER NOT NULL,
+        start INTEGER NOT NULL,
+        length INTEGER NOT NULL,
+        vector BLOB NOT NULL,
+        PRIMARY KEY (kind, ref_id, chunk)
+    );
+    CREATE TRIGGER embeddings_page_update AFTER UPDATE OF title, body ON wiki_pages BEGIN
+        DELETE FROM embeddings WHERE kind='page' AND ref_id=new.id;
+    END;
+    CREATE TRIGGER embeddings_page_delete AFTER DELETE ON wiki_pages BEGIN
+        DELETE FROM embeddings WHERE kind='page' AND ref_id=old.id;
+    END;
+    CREATE TRIGGER embeddings_part_update AFTER UPDATE OF edited ON document_parts BEGIN
+        DELETE FROM embeddings WHERE kind='part' AND ref_id=new.id;
+    END;
+    CREATE TRIGGER embeddings_part_delete AFTER DELETE ON document_parts BEGIN
+        DELETE FROM embeddings WHERE kind='part' AND ref_id=old.id;
+    END;
+    """,
 ]
 
 

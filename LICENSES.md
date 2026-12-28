@@ -20,6 +20,8 @@
 | RapidOCR, PP-OCR 모델 | Apache-2.0 | 글자 인식. 한국어 모델은 `dictbuild.fetch`로 받음 |
 | ONNX Runtime | MIT | 인식 모델 실행 |
 | OpenCV (headless) | Apache-2.0 | FFmpeg 파일은 배포본에서 뺀다 |
+| multilingual-e5-small (8비트 ONNX) | MIT | 의미 검색. 원본은 intfloat. Xenova의 변환본을 사용하며, 변환 저장소에는 라이선스 표시가 없어 원본 모델의 조건을 따른다 |
+| tokenizers (Hugging Face) | Apache-2.0 | 의미 검색 모델의 글자 처리 |
 | Pillow | MIT-CMU | 그림 읽기 |
 | pyclipper / Shapely (GEOS) | MIT / BSD (GEOS는 LGPL-2.1) | RapidOCR이 사용. 폴더 방식이라 DLL을 교체할 수 있다 |
 | Microsoft Visual C++ 런타임 DLL 3개 | Microsoft 재배포 조건 | ONNX Runtime에 필요 |
@@ -61,5 +63,5 @@ Open English WordNet은 알려진 라이선스를 적은 것으로, 공개 배�
 | Qwen3 4B | Apache-2.0 | 기본으로 고르는 AI 모델. 배포본에는 들어 있지 않음 |
 | EXAONE 3.5 2.4B | EXAONE 1.1 - NC | **비상업·연구 전용.** 결과물도 상업적으로 쓸 수 없어 업무용으로 쓰면 안 된다. 기본값에서 제외 |
 | Gemma 3 | 미확인 | 개발 컴퓨터에 설치되어 있음 |
-| BGE-M3 | MIT | 5단계 임베딩 후보 |
+| BGE-M3 | MIT | 의미 검색 후보였으나 2.27GB라 쓰지 않음 |
 | PyMuPDF | AGPL 또는 상용 | 배포 시 소스 공개 의무가 있어 쓰지 않는다 |

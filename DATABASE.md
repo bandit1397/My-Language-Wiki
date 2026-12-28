@@ -2,7 +2,7 @@
 
 개인 자료와 사전을 다른 파일로 나눈다.
 
-## 개인 자료 (스키마 버전 2)
+## 개인 자료 (스키마 버전 5)
 
 `<사용자 데이터 폴더>\database\mlw.db`. 외래키를 항상 켠다.
 
@@ -17,6 +17,14 @@
 | document_parts | 쪽·슬라이드·시트별 글. `original`은 처음 읽은 글, `edited`는 사용자가 고친 글, `method`는 글자 인식 여부 |
 | document_fts | 자료 전문 검색. `Documents.rebuild_index`로 다시 만들 수 있다 |
 | watched_files | 감시 폴더에서 이미 등록한 파일. 지운 자료를 다시 등록하지 않게 한다 |
+| wiki_pages | Wiki 문서와 정보. `author`는 user, auto, ai. `origin`은 자동으로 만든 근거 |
+| wiki_versions | 저장할 때마다 남는 이전 내용 |
+| wiki_tags, wiki_links | 태그, `[[링크]]`. 링크는 본문에서 다시 만들 수 있다 |
+| wiki_proposals | 승인을 기다리는 변경 |
+| wiki_dismissed | 사용자가 지운 자동 문서. 다시 만들지 않는다 |
+| wiki_exports | 내보낸 파일의 해시. 밖에서 고쳤는지 확인한다 |
+| wiki_fts | Wiki 전문 검색. `Wiki.rebuild_index`로 다시 만들 수 있다 |
+| embeddings | 의미 검색 벡터. 지워도 다시 만들어진다 |
 | settings | 설정 |
 
 ## 사전 (형식 2, 읽기 전용)
@@ -48,8 +56,6 @@
 
 | 단계 | 표 |
 |---|---|
-| 4 | documents, document_versions, document_chunks |
-| 5 | wiki_pages, wiki_links, embeddings, tags |
 | 6 | grammar_entries, grammar_examples, reading_passages, questions, answers |
 | 8 | learning_history, review_schedule, user_answers, mistakes |
 | 9 | users(잠금 정보), audit_logs |

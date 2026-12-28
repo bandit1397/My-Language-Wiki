@@ -8,15 +8,18 @@ from PySide6.QtWidgets import (QApplication, QHBoxLayout, QLabel, QLineEdit, QLi
 from ..core import ollama
 from . import theme
 from .common import button, label, language_combo
+from .finder import Finder
 from .library import Library
 from .pages.dictionary import DictionaryPage
 from .pages.documents import DocumentsPage
+from .pages.graph import GraphPage
 from .pages.hanja import HanjaPage
 from .pages.home import HomePage
 from .pages.planned import PlannedPage
 from .pages.sentence import SentencePage
 from .pages.settings import SettingsPage
 from .pages.vocabulary import VocabularyPage
+from .pages.wiki import WikiPage
 
 # (이름, 구현 단계, 예정 내용). 단계가 0이면 사용할 수 있는 메뉴
 MENU = [
@@ -32,9 +35,9 @@ MENU = [
     ("개인 단어장", 0, ""),
     ("복습 및 시험", 8, "간격 반복 복습, 플래시카드, 오답 복습"),
     ("AI 개인 선생님", 6, "사전과 내 자료를 근거로 답하는 로컬 AI 대화"),
-    ("나의 지식 Wiki", 5, "Markdown 지식 문서, 양방향 링크, 변경 이력"),
+    ("나의 지식 Wiki", 0, ""),
     ("자료 등록", 0, ""),
-    ("지식 그래프", 5, "지식 문서의 연결 관계 보기"),
+    ("지식 그래프", 0, ""),
     ("학습 통계", 8, "학습 시간, 취약 문법, 복습 예정량"),
     ("환경설정", 0, ""),
     ("보안 및 백업", 9, "자동 잠금, 암호화 저장, 암호화 백업과 복구"),
@@ -78,6 +81,7 @@ class MainWindow(QMainWindow):
         self.check_ai()
         self.go("홈")
         self.library.resume_later()
+        self.finder.update_later(6000)
 
     # ---- 화면 구성 ----------------------------------------------------
     def _build(self) -> None:
@@ -128,10 +132,14 @@ class MainWindow(QMainWindow):
         self.sentence = SentencePage(self.db, self.words, self.display)
         self.library = Library(self.db, self.words, self)
         self.documents = DocumentsPage(self.db, self.library, self.display)
+        self.finder = Finder(self.db, self)
+        self.wiki = WikiPage(self.db, self.words, self.finder, self.display)
+        self.graph = GraphPage(self.db, self.display)
         self.vocabulary = VocabularyPage(self.db, self.display)
         self.settings = SettingsPage(self.db, self.words, self.display)
         ready = {"홈": self.home, "통합사전": self.dictionary, "한자사전": self.hanja, "문장 분석": self.sentence,
-                 "자료 등록": self.documents, "개인 단어장": self.vocabulary, "환경설정": self.settings}
+                 "자료 등록": self.documents, "나의 지식 Wiki": self.wiki, "지식 그래프": self.graph,
+                 "개인 단어장": self.vocabulary, "환경설정": self.settings}
         self.stack = QStackedWidget()
         for name, stage, plan in MENU:
             self.stack.addWidget(PlannedPage(name, stage, plan) if stage else ready[name])
@@ -153,9 +161,13 @@ class MainWindow(QMainWindow):
         self.vocabulary.word_requested.connect(self.open_word)
         self.documents.word_requested.connect(self.open_word)
         self.documents.analyze_requested.connect(self.analyze_text)
+        self.library.changed.connect(self._library_changed)
+        self.wiki.document_requested.connect(self.open_document)
+        self.wiki.graph_requested.connect(self.open_graph)
+        self.graph.page_requested.connect(self.open_wiki)
         self.settings.changed.connect(self.change_setting)
         self.settings.check_ai.connect(self.check_ai)
-        for page in (self.dictionary, self.sentence, self.documents, self.vocabulary, self.settings):
+        for page in (self.dictionary, self.sentence, self.documents, self.wiki, self.vocabulary, self.settings):
             page.message.connect(lambda text: self.statusBar().showMessage(text, 5000))
 
         self.split = QSplitter(Qt.Orientation.Horizontal)
@@ -182,7 +194,8 @@ class MainWindow(QMainWindow):
             ("Ctrl+F", self.focus_search), ("Ctrl+D", self.toggle_theme), ("Ctrl+I", self.toggle_side),
             ("Ctrl+S", self._save), ("Ctrl+Return", self._analyze), ("Ctrl+Enter", self._analyze), ("Ctrl+1", lambda: self.go("홈")), ("Ctrl+2", lambda: self.go("통합사전")),
             ("Ctrl+3", lambda: self.go("문장 분석")), ("Ctrl+4", lambda: self.go("개인 단어장")), ("Ctrl+5", lambda: self.go("한자사전")),
-            ("Ctrl+6", lambda: self.go("자료 등록")), ("Ctrl+,", lambda: self.go("환경설정")), ("F11", self._fullscreen),
+            ("Ctrl+6", lambda: self.go("자료 등록")), ("Ctrl+7", lambda: self.go("나의 지식 Wiki")), ("Ctrl+8", lambda: self.go("지식 그래프")),
+            ("Ctrl+,", lambda: self.go("환경설정")), ("F11", self._fullscreen),
             ("Ctrl+=", lambda: self._zoom(1)), ("Ctrl++", lambda: self._zoom(1)), ("Ctrl+-", lambda: self._zoom(-1)),
         ):
             QShortcut(QKeySequence(keys), self, action)
@@ -240,6 +253,25 @@ class MainWindow(QMainWindow):
     def _save(self) -> None:
         if self.stack.currentWidget() is self.sentence:
             self.sentence.save()
+        elif self.stack.currentWidget() is self.wiki:
+            self.wiki.save()
+
+    def open_document(self, document_id: int, position: int) -> None:
+        self.go("자료 등록")
+        self.documents.open(document_id, position)
+
+    def open_graph(self, page_id: int) -> None:
+        self.go("지식 그래프")
+        self.graph.focus_on(page_id)
+
+    def open_wiki(self, page_id: int) -> None:
+        self.go("나의 지식 Wiki")
+        self.wiki.open(page_id)
+
+    def _library_changed(self) -> None:
+        """자료 처리가 모두 끝나면 Wiki 와 의미 검색을 갱신한다."""
+        if self.library.current is None and not self.db.documents.remaining():
+            self.wiki.collect()
 
     def analyze_text(self, text: str) -> None:
         self.go("문장 분석")
@@ -295,8 +327,12 @@ class MainWindow(QMainWindow):
         self.sentence.set_ai_status(status)
 
     def closeEvent(self, event) -> None:
+        if self.wiki.dirty() and not self.wiki.can_leave():
+            event.ignore()
+            return
         self.timer.stop()
         self.pool.waitForDone(3000)
         self.library.shutdown()
+        self.finder.shutdown()
         self.sentence.shutdown()
         super().closeEvent(event)

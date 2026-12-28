@@ -9,6 +9,7 @@ from pathlib import Path
 
 from . import schema
 from .documents import Documents
+from .wiki import Vectors, Wiki
 
 LANGUAGES = {"en": "영어", "ja": "일본어", "zh": "중국어"}
 
@@ -28,13 +29,14 @@ class Database:
             self.conn.close()
             raise
         self.documents = Documents(self.conn)
+        self.wiki, self.vectors = Wiki(self.conn), Vectors(self.conn)
 
     def close(self) -> None:
         self.conn.close()
 
     def counts(self) -> dict[str, int]:
         return {name: self.conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
-                for name, table in (("vocabulary", "vocabulary"), ("texts", "saved_texts"), ("documents", "documents"),
+                for name, table in (("vocabulary", "vocabulary"), ("texts", "saved_texts"), ("documents", "documents"), ("wiki", "wiki_pages"),
                                     ("searches", "search_history"))}
 
     # ---- 단어장 -------------------------------------------------------

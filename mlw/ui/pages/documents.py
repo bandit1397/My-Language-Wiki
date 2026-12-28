@@ -236,6 +236,18 @@ class DocumentsPage(QWidget):
         self.list.blockSignals(False)
         self._selected()
 
+    def open(self, document_id: int, position: int) -> None:
+        """다른 화면에서 자료의 특정 부분을 연다."""
+        self.search.clear()
+        for i in range(self.list.count()):
+            data = self.list.item(i).data(Qt.ItemDataRole.UserRole)
+            if data and data[0] == document_id:
+                self.list.setCurrentRow(i)
+                self.tabs.setCurrentIndex(1)
+                if not self._dirty():
+                    self.part.setCurrentIndex(position)
+                return
+
     def _item(self, text: str, data) -> None:
         item = QListWidgetItem(text)
         item.setData(Qt.ItemDataRole.UserRole, data)

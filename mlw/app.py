@@ -23,13 +23,18 @@ def self_test(report: Path) -> int:
     from .ui import theme
     from .ui.main_window import MainWindow
 
-    lines, failed = [], False
+    from .wiki.semantic import LowMemory
+    lines, failed, skipped = [], False, False
 
     def check(name: str, action) -> None:
-        nonlocal failed
+        nonlocal failed, skipped
         try:
             ok = bool(action())
             detail = ""
+        except LowMemory:
+            skipped = True
+            lines.append(f"[건너뜀] {name}: 빈 메모리가 부족합니다. 다른 프로그램을 끄고 다시 점검하세요.")
+            return
         except Exception as exc:  # 점검 항목 하나의 실패가 나머지를 막지 않게 한다
             ok, detail = False, f" ({applog.describe(exc)})"
         failed |= not ok
@@ -60,6 +65,7 @@ def self_test(report: Path) -> int:
             check(f"문장 분석: {name}", lambda x=lang, t=text, g=grammar: g in [p.name for p in analyze(t, x, words).grammar])
         check("글자 인식 (네 언어)", _ocr_works)
         check("PDF 읽기", lambda: _pdf_works(Path(tmp)))
+        check("뜻으로 찾기", _meaning_works)
         check("단어장 등록·삭제", lambda: db.add_vocabulary(words.entry(1), "뜻") and (db.delete_vocabulary(1) or not db.vocabulary()))
         check("외부 네트워크 차단", blocked)
         families = set(QFontDatabase.families())
@@ -76,7 +82,7 @@ def self_test(report: Path) -> int:
         check("화면 만들기", window)
         words.close()
         db.close()
-    lines.append("결과: " + ("실패한 항목이 있습니다." if failed else "모든 항목 정상"))
+    lines.append("결과: " + ("실패한 항목이 있습니다." if failed else "건너뛴 항목 말고는 정상" if skipped else "모든 항목 정상"))
     report.write_text("\n".join(lines) + "\n", encoding="utf-8-sig")
     return 1 if failed else 0
 
@@ -96,6 +102,16 @@ def _ocr_works() -> bool:
     read = ocr.recognize(page).replace(" ", "")
     ocr.unload()
     return all(text.replace(" ", "") in read for _, text in lines)
+
+
+def _meaning_works() -> bool:
+    from .wiki import semantic
+    # 부품이 제대로 들어 있는지 보는 점검이다. 짧은 의역은 틀릴 수 있어 뚜렷한 번역문으로 확인한다
+    texts = ["회의가 다음 주로 미뤄졌다.", "공원에서 매일 아침 달린다.", "날씨가 추우니 옷을 따뜻하게 입자."]
+    queries = ["The meeting was postponed until next week.", "毎朝公園を走ります。", "It is cold, so wear warm clothes."]
+    best = (semantic.embed(queries, query=True) @ semantic.embed(texts).T).argmax(1).tolist()
+    semantic.unload()
+    return best == [0, 1, 2]
 
 
 def _pdf_works(folder: Path) -> bool:

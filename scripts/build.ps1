@@ -15,12 +15,14 @@ $pyiArgs = @('-m', 'PyInstaller', '--noconfirm', '--log-level', 'WARN', '--windo
     '--collect-all', 'sudachipy', '--collect-all', 'sudachidict_small', '--collect-data', 'pypinyin',
     '--collect-submodules', 'spacy.lang.en', '--collect-submodules', 'spacy.lang.zh', '--collect-submodules', 'spacy.pipeline',
     '--collect-data', 'rapidocr', '--hidden-import', 'olefile', '--add-data', "$root\dictdata\ocr\korean_PP-OCRv5_rec_mobile.onnx;ocr",
+    '--hidden-import', 'tokenizers', '--add-data', "$root\dictdata\embedding;embedding",
     '--copy-metadata', 'spacy', '--copy-metadata', 'spacy-legacy', '--copy-metadata', 'thinc', '--copy-metadata', 'srsly',
     '--exclude-module', 'jieba', '--exclude-module', 'IPython', '--exclude-module', 'pytest',
     '--exclude-module', 'PySide6.QtNetwork', '--exclude-module', 'PySide6.QtQml',
     '--exclude-module', 'PySide6.QtQuick', '--exclude-module', 'tkinter',
     'scripts\launcher.py')
 if (-not (Test-Path "$root\dictdata\ocr\korean_PP-OCRv5_rec_mobile.onnx")) { throw 'OCR model missing. Run: python -m dictbuild.fetch' }
+if (-not (Test-Path "$root\dictdata\embedding\model.onnx") -or -not (Test-Path "$root\dictdata\embedding\tokenizer.json")) { throw 'Embedding model missing. Run: python -m dictbuild.fetch' }
 & $py @pyiArgs
 if ($LASTEXITCODE -ne 0) { throw 'PyInstaller failed.' }
 
