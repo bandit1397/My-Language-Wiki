@@ -56,7 +56,7 @@ class SettingsPage(QWidget):
         ai.addRow("상태", self.ai_text)
         ai.addRow("사용할 모델", self.model)
         ai.addRow("Ollama 포트", self.port)
-        ai.addRow("", label("모델 크기보다 약 1.2GB 많은 메모리가 비어 있어야 실행합니다. 부족하면 컴퓨터가 멈추지 않도록 실행하지 않고 알려 줍니다.", "muted"))
+        ai.addRow("", label("모델 크기보다 약 1.4GB 많은 메모리가 비어 있어야 실행합니다. 부족하면 컴퓨터가 멈추지 않도록 실행하지 않고 알려 줍니다.", "muted"))
         ai.addRow("", self._row(button("다시 확인", self.check_ai.emit)))
 
         hw = hardware.detect(paths.data_dir())

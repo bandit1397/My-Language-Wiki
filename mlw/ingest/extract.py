@@ -15,13 +15,15 @@ from dataclasses import dataclass
 from pathlib import Path
 from xml.etree import ElementTree
 
+from ..speech.decode import SUFFIXES as AUDIO
+
 KINDS = {
     ".txt": "txt", ".md": "md", ".markdown": "md", ".pdf": "pdf", ".docx": "docx", ".xlsx": "xlsx", ".pptx": "pptx",
     ".hwp": "hwp", ".hwpx": "hwpx", ".jpg": "image", ".jpeg": "image", ".png": "image", ".bmp": "image",
-    ".webp": "image", ".tif": "image", ".tiff": "image",
+    ".webp": "image", ".tif": "image", ".tiff": "image", **dict.fromkeys(AUDIO, "audio"),
 }
 KIND_NAMES = {"txt": "텍스트", "md": "Markdown", "pdf": "PDF", "docx": "Word", "xlsx": "Excel", "pptx": "PowerPoint",
-              "hwp": "한글", "hwpx": "한글", "image": "그림"}
+              "hwp": "한글", "hwpx": "한글", "image": "그림", "audio": "음성·동영상"}
 OLD_FORMATS = {".doc": "docx", ".xls": "xlsx", ".ppt": "pptx"}
 MAX_FILE = 500 * 1024**2
 MAX_UNPACKED = 200 * 1024**2  # 압축을 풀면 커지는 악성 파일을 막는다
@@ -39,7 +41,8 @@ class Part:
     total: int
     label: str
     text: str
-    method: str = "text"  # text: 파일에 들어 있던 글, ocr: 그림에서 인식한 글
+    method: str = "text"  # text: 파일에 들어 있던 글, ocr: 그림에서 인식한 글, speech: 소리에서 인식한 글
+    segments: tuple = ()  # 음성: (시작 초, 끝 초, 글)
 
 
 def kind_of(path: Path) -> str:
@@ -51,7 +54,7 @@ def kind_of(path: Path) -> str:
     return KINDS[suffix]
 
 
-def parts(path: Path, kind: str, ocr=None, start: int = 0) -> Iterator[Part]:
+def parts(path: Path, kind: str, ocr=None, start: int = 0, cancelled=lambda: False) -> Iterator[Part]:
     """start 번째 부분부터 차례로 내보낸다. ocr(PIL 그림) → 글"""
     try:
         if kind == "pdf":
@@ -59,6 +62,9 @@ def parts(path: Path, kind: str, ocr=None, start: int = 0) -> Iterator[Part]:
             return
         if kind == "image":
             yield from _images(path, ocr, start)
+            return
+        if kind == "audio":
+            yield from _speech(path, start, cancelled)
             return
         reader = {"txt": _plain, "md": _plain, "docx": _docx, "xlsx": _xlsx, "pptx": _pptx, "hwpx": _hwpx, "hwp": _hwp}[kind]
         items = [(label, text) for label, text in reader(path) if text.strip()]
@@ -382,3 +388,45 @@ def _images(path: Path, ocr, start: int) -> Iterator[Part]:
             page = Image.new("RGB", frame.size, "white")  # 투명한 바탕을 흰색으로
             page.paste(frame, mask=frame.getchannel("A"))
             yield Part(i, total, f"{i + 1}쪽" if total > 1 else "그림", unwrap(ocr(page)), "ocr")
+
+
+# ---- 음성과 동영상 --------------------------------------------------------
+BLOCK = 300  # 초. 이만큼씩 끊어 저장하므로 중간에 꺼도 이어서 할 수 있다
+
+
+def cuts(audio, rate: int) -> list[int]:
+    """약 5분마다 나누되, 앞뒤 5초 안에서 가장 조용한 곳을 고른다."""
+    import numpy as np
+    out, step = [0], rate // 5
+    for middle in range(BLOCK * rate, len(audio) - 30 * rate, BLOCK * rate):
+        area = np.abs(audio[middle - 5 * rate:middle + 5 * rate].astype(np.int32))
+        loud = area[:len(area) // step * step].reshape(-1, step).mean(axis=1)
+        out.append(middle - 5 * rate + int(loud.argmin()) * step + step // 2)
+    return [*out, len(audio)]
+
+
+def clock(seconds: float) -> str:
+    minutes, rest = divmod(int(seconds), 60)
+    return f"{minutes // 60}:{minutes % 60:02}:{rest:02}" if minutes >= 60 else f"{minutes}:{rest:02}"
+
+
+def _speech(path: Path, start: int, cancelled) -> Iterator[Part]:
+    from ..core.lowmemory import LowMemory
+    from ..speech import decode, recognize
+    from ..speech.sound import SoundError
+    if not recognize.available():
+        raise ExtractError("음성 인식 파일이 없어 소리를 글로 바꿀 수 없습니다.")
+    try:
+        audio = decode.read(path, cancelled)
+        edges = cuts(audio, decode.RATE)
+        for i in range(start, len(edges) - 1):
+            _, found = recognize.transcribe(audio[edges[i]:edges[i + 1]], cancelled=cancelled)
+            offset = edges[i] / decode.RATE
+            rows = tuple((round(s.start + offset, 2), round(s.end + offset, 2), s.text.replace("\n", " ")) for s in found)
+            yield Part(i, len(edges) - 1, f"{clock(offset)}~{clock(edges[i + 1] / decode.RATE)}", "\n".join(x[2] for x in rows), "speech", rows)
+    except InterruptedError:
+        return
+    except SoundError as exc:
+        raise ExtractError(str(exc)) from None
+    except LowMemory:
+        raise ExtractError("메모리가 부족해 음성 인식을 시작하지 않았습니다. 다른 프로그램을 끄고 [다시 시도]를 눌러 주세요.") from None

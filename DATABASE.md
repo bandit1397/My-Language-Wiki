@@ -2,7 +2,7 @@
 
 개인 자료와 사전을 다른 파일로 나눈다.
 
-## 개인 자료 (스키마 버전 6)
+## 개인 자료 (스키마 버전 7)
 
 `<사용자 데이터 폴더>\database\mlw.db`. 외래키를 항상 켠다.
 
@@ -14,7 +14,8 @@
 | saved_texts | 사용자가 저장한 원문. 고치지 않고 그대로 보관한다 |
 | sentence_notes | 문장별 해석과 메모. AI가 만든 것(`ai`)과 사용자가 쓴 것(`user`)을 따로 보관한다 |
 | documents | 등록한 자료의 이름, 원래 위치, 해시, 처리 상태, 오류, 요약 정보(JSON) |
-| document_parts | 쪽·슬라이드·시트별 글. `original`은 처음 읽은 글, `edited`는 사용자가 고친 글, `method`는 글자 인식 여부 |
+| document_parts | 쪽·슬라이드·시트별 글. `original`은 처음 읽은 글, `edited`는 사용자가 고친 글, `method`는 text·ocr·speech |
+| audio_segments | 음성 자료의 문장별 시작·끝 시각과 인식한 글 |
 | document_fts | 자료 전문 검색. `Documents.rebuild_index`로 다시 만들 수 있다 |
 | watched_files | 감시 폴더에서 이미 등록한 파일. 지운 자료를 다시 등록하지 않게 한다 |
 | wiki_pages | Wiki 문서와 정보. `author`는 user, auto, ai. `origin`은 자동으로 만든 근거 |

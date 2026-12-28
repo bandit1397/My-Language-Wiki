@@ -82,13 +82,27 @@ class Documents:
             self.conn.execute("DELETE FROM documents WHERE id=?", (document_id,))
 
     # ---- 본문 ---------------------------------------------------------
-    def save_part(self, document_id: int, position: int, total: int, label: str, text: str, method: str) -> None:
+    def save_part(self, document_id: int, position: int, total: int, label: str, text: str, method: str,
+                  segments=()) -> None:
         with self.conn:
             part_id = self.conn.execute(
                 "INSERT INTO document_parts(document_id,position,label,original,method) VALUES (?,?,?,?,?)",
                 (document_id, position, label, text, method)).lastrowid
             self.conn.execute("INSERT INTO document_fts(rowid,key) VALUES (?,?)", (part_id, search_key(text)))
             self.conn.execute("UPDATE documents SET total=? WHERE id=?", (total, document_id))
+            self.conn.executemany("INSERT INTO audio_segments VALUES (?,?,?,?,?,?)",
+                                  [(document_id, position, i, *s) for i, s in enumerate(segments)])
+
+    def segments(self, document_id: int) -> list[tuple[float, float, str]]:
+        """음성 자료의 (시작, 끝, 글). 줄 수를 그대로 두고 고친 글은 고친 것을 쓴다."""
+        found: dict[int, list] = {}
+        for r in self.conn.execute("SELECT * FROM audio_segments WHERE document_id=? ORDER BY position, number", (document_id,)):
+            found.setdefault(r["position"], []).append((r["start"], r["stop"], r["text"]))
+        out = []
+        for part in self.parts(document_id):
+            rows, lines = found.get(part["position"], []), part["body"].split("\n")
+            out += [(a, b, line) for (a, b, _), line in zip(rows, lines)] if len(lines) == len(rows) else rows
+        return out
 
     def parts(self, document_id: int) -> list[dict]:
         """body 는 사용자가 고친 글이 있으면 그것, 없으면 원래 꺼낸 글."""

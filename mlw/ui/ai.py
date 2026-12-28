@@ -5,6 +5,7 @@ from __future__ import annotations
 from PySide6.QtCore import QObject, QRunnable, QThreadPool, Signal
 
 from ..core import applog, llm, ollama
+from ..speech import recognize, voice
 from ..wiki import semantic
 from .theme import clamp
 
@@ -64,6 +65,8 @@ class AiRunner(QObject):
         self.finder.pause()
 
         def run():
+            voice.unload()
+            recognize.unload()
             semantic.unload()  # 의미 검색 모델이 쓰던 메모리를 비운다. 기다릴 수 있어 화면 스레드에서 하지 않는다
             return work(ai)
         self.pool.start(_Task(tag, run, self.signals))

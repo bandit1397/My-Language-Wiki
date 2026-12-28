@@ -3,3 +3,4 @@
 jieba
 numpy
 msgpack
+onnx

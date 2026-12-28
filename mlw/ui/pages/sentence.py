@@ -16,6 +16,7 @@ from ...nlp import hangul
 from ...nlp.analyzer import analyze
 from ...nlp.base import ROLES, Analysis
 from ...study import grammar
+from ..speech import Item
 from ..common import button, confirm, label, language_combo
 from ..theme import FONTS, Display, clamp, span
 
@@ -146,7 +147,7 @@ def analysis_html(a: Analysis | None, sentence: str, language: str, notes: dict,
 
     head = ["단어", *(["발음"] if d.show_reading else []), "품사", "뜻", "수준", ""]
     rows = ["<tr>" + "".join(f'<td style="padding:4px 8px;">{muted(h)}</td>' for h in head) + "</tr>"]
-    for t in a.tokens:
+    for number, t in enumerate(a.tokens):
         if not t.is_word:
             continue
         shown = _link(f"entry:{t.entry_id}", t.surface, language, c.accent) if t.entry_id else span(t.surface, language)
@@ -161,7 +162,8 @@ def analysis_html(a: Analysis | None, sentence: str, language: str, notes: dict,
             meaning += "<br>" + span(hun, "zh", max(8, d.font_size - 2), c.muted)
         cells = [shown, *([span(t.reading, language)] if d.show_reading else []),
                  span(t.pos) + (("<br>" + span(t.note, size=max(8, d.font_size - 2), color=c.muted)) if t.note else ""),
-                 meaning, muted(t.level), _link(f"save:{t.entry_id}", "+단어장", "ko", c.accent) if t.entry_id else ""]
+                 meaning, muted(t.level), _link(f"say:{number}", "듣기", "ko", c.accent)
+                 + ("<br>" + _link(f"save:{t.entry_id}", "+단어장", "ko", c.accent) if t.entry_id else "")]
         rows.append("<tr>" + "".join(f'<td style="padding:4px 8px;">{x}</td>' for x in cells) + "</tr>")
     out.append(title("단어") + '<table cellspacing="0" width="100%">' + "".join(rows) + "</table>")
     if a.expressions:
@@ -220,6 +222,7 @@ class SentencePage(QWidget):
     message = Signal(str)
     entry_requested = Signal(int)
     grammar_requested = Signal(str)
+    speak = Signal(object)
 
     def __init__(self, db, words, display: Display):
         super().__init__()
@@ -261,6 +264,7 @@ class SentencePage(QWidget):
         self.save_button.setToolTip("Ctrl+S")
         self.load_button = button("불러오기", self.load)
         self.delete_button = button("삭제", self.delete)
+        self.listen_button = button("듣기", lambda: self.speak.emit([Item(self.key()[1], self.key()[0])]))
         self.ai_button = button("AI 해석", self.explain_current)
         self.ai_all_button = button("모든 문장 AI 해석", self.explain_all)
         self.stop_button = button("AI 중지", self.stop_ai)
@@ -284,7 +288,7 @@ class SentencePage(QWidget):
         left = column((self.input, 3), (bar(self.language, self.analyze_button), 0), (self.info, 0), (self.sentences, 3),
                       (bar(label("저장한 글", "section"), self.save_button), 0), (self.saved, 2),
                       (bar(self.load_button, self.delete_button), 0))
-        actions = bar(self.ai_button, self.ai_all_button, self.stop_button, self.edit_button, self.remove_ai_button)
+        actions = bar(self.listen_button, self.ai_button, self.ai_all_button, self.stop_button, self.edit_button, self.remove_ai_button)
         actions.addStretch(1)
         right = column((self.detail, 1), (actions, 0))
         split = QSplitter(Qt.Orientation.Horizontal)
@@ -386,6 +390,7 @@ class SentencePage(QWidget):
         self.ai_all_button.setEnabled(ready and usable and not self.waiting and self.sentences.count() > 1)
         self.stop_button.setEnabled(bool(self.jobs))
         self.edit_button.setEnabled(ready)
+        self.listen_button.setEnabled(key is not None)
         self.remove_ai_button.setEnabled(ready and "ai" in self.db.sentence_notes(*key))
         tip = "이 컴퓨터 안의 AI로 해석합니다." if usable else "Ollama가 꺼져 있거나 모델이 없습니다. 나머지 분석은 AI 없이 됩니다."
         for b in (self.ai_button, self.ai_all_button):
@@ -403,6 +408,9 @@ class SentencePage(QWidget):
             return
         if kind == "entry":
             self.entry_requested.emit(int(value))
+        elif kind == "say" and self.key() in self.results and (a := self.results[self.key()][0]) and int(value) < len(a.tokens):
+            t, language = a.tokens[int(value)], self.key()[0]
+            self.speak.emit([Item(t.surface, language, t.reading if language != "en" else "")])
         elif kind == "save" and (e := self.words.entry(int(value))):
             added = not self.db.saved_word(e) and self.db.add_vocabulary(e, self.words.meaning(e["id"]))
             self.message.emit(f"{e['headword']}: " + ("단어장에 추가했습니다." if added else "이미 단어장에 있습니다."))

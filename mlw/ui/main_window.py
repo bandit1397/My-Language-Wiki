@@ -11,16 +11,19 @@ from .ai import AiRunner
 from .common import button, label, language_combo
 from .finder import Finder
 from .library import Library
+from .speech import Speaker
 from .pages.dictionary import DictionaryPage
 from .pages.documents import DocumentsPage
 from .pages.grammar import GrammarPage
 from .pages.graph import GraphPage
 from .pages.hanja import HanjaPage
 from .pages.home import HomePage
+from .pages.listening import ListeningPage
 from .pages.planned import PlannedPage
 from .pages.reading import ReadingPage
 from .pages.sentence import SentencePage
 from .pages.settings import SettingsPage
+from .pages.speaking import SpeakingPage
 from .pages.teacher import TeacherPage
 from .pages.vocabulary import VocabularyPage
 from .pages.wiki import WikiPage
@@ -34,8 +37,8 @@ MENU = [
     ("문법 백과사전", 0, ""),
     ("한자사전", 0, ""),
     ("독해 학습", 0, ""),
-    ("듣기 학습", 7, "문장별 듣기, 구간 반복, 속도 조절, 받아쓰기"),
-    ("말하기 학습", 7, "녹음, 쉐도잉, 원문과 발화 비교"),
+    ("듣기 학습", 0, ""),
+    ("말하기 학습", 0, ""),
     ("작문 첨삭", 0, ""),
     ("개인 단어장", 0, ""),
     ("복습 및 시험", 8, "간격 반복 복습, 플래시카드, 오답 복습"),
@@ -137,7 +140,10 @@ class MainWindow(QMainWindow):
         self.hanja = HanjaPage(self.words, self.display)
         self.sentence = SentencePage(self.db, self.words, self.display)
         self.library = Library(self.db, self.words, self)
-        self.documents = DocumentsPage(self.db, self.library, self.display)
+        self.speaker = Speaker(self.db, self.words, self)
+        self.documents = DocumentsPage(self.db, self.library, self.speaker, self.display)
+        self.listening = ListeningPage(self.db, self.words, self.speaker, self.display)
+        self.speaking = SpeakingPage(self.db, self.words, self.speaker, self.display)
         self.finder = Finder(self.db, self)
         self.wiki = WikiPage(self.db, self.words, self.finder, self.display)
         self.graph = GraphPage(self.db, self.display)
@@ -150,7 +156,8 @@ class MainWindow(QMainWindow):
         self.settings = SettingsPage(self.db, self.words, self.display)
         ready = {"홈": self.home, "통합사전": self.dictionary, "한자사전": self.hanja, "문장 분석": self.sentence,
                  "자료 등록": self.documents, "나의 지식 Wiki": self.wiki, "지식 그래프": self.graph,
-                 "문법 백과사전": self.grammar, "독해 학습": self.reading, "AI 개인 선생님": self.teacher, "작문 첨삭": self.writing,
+                 "문법 백과사전": self.grammar, "독해 학습": self.reading, "듣기 학습": self.listening, "말하기 학습": self.speaking,
+                 "AI 개인 선생님": self.teacher, "작문 첨삭": self.writing,
                  "개인 단어장": self.vocabulary, "환경설정": self.settings}
         self.stack = QStackedWidget()
         for name, stage, plan in MENU:
@@ -183,10 +190,14 @@ class MainWindow(QMainWindow):
         self.reading.entry_requested.connect(self.open_entry)
         self.writing.analyze_requested.connect(self.analyze_text)
         self.teacher.link_requested.connect(self.open_link)
+        for page in (self.dictionary, self.hanja, self.sentence, self.reading, self.grammar, self.vocabulary):
+            page.speak.connect(self.speaker.play)
+        self.reading.listen_requested.connect(self.open_listening)
+        self.speaker.message.connect(lambda text: self.statusBar().showMessage(text, 8000))
         self.settings.changed.connect(self.change_setting)
         self.settings.check_ai.connect(self.check_ai)
         for page in (self.dictionary, self.sentence, self.documents, self.wiki, self.grammar, self.reading, self.teacher,
-                     self.writing, self.vocabulary, self.settings):
+                     self.writing, self.vocabulary, self.settings, self.listening, self.speaking):
             page.message.connect(lambda text: self.statusBar().showMessage(text, 5000))
 
         self.split = QSplitter(Qt.Orientation.Horizontal)
@@ -224,6 +235,9 @@ class MainWindow(QMainWindow):
         self.menu.setCurrentRow(next(i for i, m in enumerate(MENU) if m[0] == name))
 
     def _page_changed(self, row: int) -> None:
+        self.speaker.stop()
+        if self.speaking.recording:
+            self.speaking.finish()
         self.stack.setCurrentIndex(row)
         self.stack.currentWidget().refresh()
         self._update_side()
@@ -282,6 +296,11 @@ class MainWindow(QMainWindow):
     def open_grammar(self, key: str) -> None:
         self.go("문법 백과사전")
         self.grammar.open(key)
+
+    def open_listening(self, key: str) -> None:
+        self.go("듣기 학습")
+        self.listening.sources.open(key)
+        self.listening.sources.refresh()
 
     def open_link(self, kind: str, value: str) -> None:
         """AI 선생님이 보여 준 근거 자료를 연다."""
@@ -368,6 +387,8 @@ class MainWindow(QMainWindow):
             return
         self.timer.stop()
         self.pool.waitForDone(3000)
+        self.documents.finish_recording()
+        self.speaker.shutdown()
         self.library.shutdown()
         self.reading.shutdown()
         self.ai.shutdown()

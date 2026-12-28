@@ -23,6 +23,12 @@
 | OpenCV (headless) | Apache-2.0 | FFmpeg 파일은 배포본에서 뺀다 |
 | multilingual-e5-small (8비트 ONNX) | MIT | 의미 검색. 원본은 intfloat. Xenova의 변환본을 사용하며, 변환 저장소에는 라이선스 표시가 없어 원본 모델의 조건을 따른다 |
 | tokenizers (Hugging Face) | Apache-2.0 | 의미 검색 모델의 글자 처리 |
+| Kokoro-82M v1.0과 목소리 6개 | Apache-2.0 | 음성 만들기. onnx-community의 ONNX 변환본을 받아 저장 형식만 바꿨다 |
+| misaki 영어 발음 사전 | Apache-2.0 | 자료만 합쳐서 사용 |
+| Whisper small (OpenAI) | MIT | 음성 인식. Systran의 CTranslate2 변환본을 받아 8비트로 바꿨다 |
+| CTranslate2 | MIT | 음성 인식 실행. NVIDIA용 DLL은 배포본에서 뺀다. 함께 들어 있는 Intel OpenMP DLL의 조건은 공개 배포 전에 확인 |
+| sounddevice, PortAudio | MIT | 녹음과 재생. Steinberg ASIO가 든 DLL은 배포본에서 뺀다 |
+| cffi, pycparser | MIT-0, BSD-3-Clause | sounddevice가 사용 |
 | Pillow | MIT-CMU | 그림 읽기 |
 | pyclipper / Shapely (GEOS) | MIT / BSD (GEOS는 LGPL-2.1) | RapidOCR이 사용. 폴더 방식이라 DLL을 교체할 수 있다 |
 | Microsoft Visual C++ 런타임 DLL 3개 | Microsoft 재배포 조건 | ONNX Runtime에 필요 |
@@ -54,7 +60,7 @@
 EDRDG·CC-CEDICT·한국어기초사전의 조건은 원문 페이지나 배포 저장소의 설명으로 확인했다. Unihan, KanjiVG, OpenCC, wordfreq,
 Open English WordNet은 알려진 라이선스를 적은 것으로, 공개 배포 전에 원문을 다시 확인한다.
 
-사전을 만들 때만 쓰는 도구(배포본에 없음): jieba(MIT), msgpack(Apache-2.0).
+사전을 만들 때만 쓰는 도구(배포본에 없음): jieba(MIT), msgpack(Apache-2.0), onnx(Apache-2.0).
 
 ## 도입 검토
 

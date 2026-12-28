@@ -5,6 +5,7 @@ from PySide6.QtGui import QFont
 from PySide6.QtWidgets import QAbstractItemView, QHBoxLayout, QHeaderView, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget
 
 from ...db.database import LANGUAGES
+from ..speech import Item
 from ..common import button, confirm, label, language_combo
 from ..theme import FONTS, Display
 
@@ -14,6 +15,7 @@ MEMO = 4
 class VocabularyPage(QWidget):
     word_requested = Signal(object)
     message = Signal(str)
+    speak = Signal(object)
 
     def __init__(self, db, display: Display):
         super().__init__()
@@ -33,11 +35,13 @@ class VocabularyPage(QWidget):
         self.table.itemChanged.connect(self._edited)
         self.table.itemSelectionChanged.connect(self._update_buttons)
         self.open_button = button("사전에서 보기", self.open_entry)
+        self.listen_button = button("발음 듣기", self.say)
         self.delete_button = button("선택한 단어 삭제", self.delete)
 
         bar = QHBoxLayout()
         bar.addWidget(self.filter)
         bar.addWidget(self.count, 1)
+        bar.addWidget(self.listen_button)
         bar.addWidget(self.open_button)
         bar.addWidget(self.delete_button)
         layout = QVBoxLayout(self)
@@ -77,12 +81,16 @@ class VocabularyPage(QWidget):
             return
         chosen = self.selected()
         self.delete_button.setEnabled(bool(chosen))
+        self.listen_button.setEnabled(bool(chosen))
         self.open_button.setEnabled(len(chosen) == 1)
 
     def _edited(self, item: QTableWidgetItem) -> None:
         if not self._loading and item.column() == MEMO:
             self.db.set_memo(self.table.item(item.row(), 0).data(Qt.ItemDataRole.UserRole)["id"], item.text())
             self.message.emit("메모를 저장했습니다.")
+
+    def say(self) -> None:
+        self.speak.emit([Item(v["headword"], v["language"], v["reading"] if v["language"] != "en" else "") for v in self.selected()])
 
     def open_entry(self) -> None:
         if chosen := self.selected():

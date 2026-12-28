@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 import datetime as dt
+import uuid
 from pathlib import Path
 
-from PySide6.QtCore import QBuffer, QIODevice, Qt, QUrl, Signal
+from PySide6.QtCore import QBuffer, QIODevice, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QFont
 from PySide6.QtWidgets import (QApplication, QComboBox, QFileDialog, QHBoxLayout, QLineEdit, QListWidget,
                                QListWidgetItem, QPlainTextEdit, QProgressBar, QSplitter, QTabWidget, QTextBrowser,
@@ -12,7 +13,9 @@ from PySide6.QtWidgets import (QApplication, QComboBox, QFileDialog, QHBoxLayout
 from ...core import paths, textutil
 from ...db import documents as d
 from ...ingest.digest import markdown
-from ...ingest.extract import KIND_NAMES, KINDS
+from ...ingest.extract import KIND_NAMES, KINDS, clock
+from ...speech.decode import MAX_SECONDS
+from ...speech.sound import SoundError
 from ..common import button, confirm, label
 from ..theme import FONTS, Display, span
 from .sentence import NAMES
@@ -67,17 +70,24 @@ class DocumentsPage(QWidget):
     word_requested = Signal(dict)
     analyze_requested = Signal(str)
 
-    def __init__(self, db, library, display: Display):
+    def __init__(self, db, library, speaker, display: Display):
         super().__init__()
         self.db, self.docs, self.library, self.display = db, db.documents, library, display
         self.document: dict | None = None
         self.parts: list[dict] = []
+        self.recorder = speaker.recorder
+        self.recording: Path | None = None
+        self.record_timer = QTimer(self)
+        self.record_timer.setInterval(500)
+        self.record_timer.timeout.connect(self._record_tick)
+        self.speaker = speaker
         self.setAcceptDrops(True)
         library.changed.connect(self.refresh)
         library.progress.connect(self._progress)
         library.message.connect(self.message)
 
         self.watch_button = button("감시 폴더 정하기", self.choose_folder)
+        self.record_button = button("녹음해서 등록", self.record)
         self.pause_button = button("일시 중지", lambda: self.library.set_paused(not self.library.paused))
         self.status = label("", "muted")
         self.bar = QProgressBar()
@@ -145,9 +155,9 @@ class DocumentsPage(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(20, 16, 20, 20)
         layout.addWidget(label("자료 등록", "title"))
-        layout.addWidget(label("파일을 이 화면에 끌어다 놓아도 됩니다. PDF, Word, Excel, PowerPoint, 한글, 텍스트, Markdown, 그림을 읽습니다.", "muted"))
+        layout.addWidget(label("파일을 이 화면에 끌어다 놓아도 됩니다. PDF, Word, Excel, PowerPoint, 한글, 텍스트, Markdown, 그림, 음성·동영상(MP3, WAV, M4A, MP4 등)을 읽습니다.", "muted"))
         layout.addLayout(row(button("파일 등록", self.choose_files, "primary"), button("폴더 전체 등록", self.choose_all),
-                             button("붙여넣기", self.paste), self.watch_button, self.pause_button))
+                             button("붙여넣기", self.paste), self.record_button, self.watch_button, self.pause_button))
         layout.addWidget(self.status)
         layout.addWidget(self.bar)
         layout.addWidget(split, 1)
@@ -196,6 +206,45 @@ class DocumentsPage(QWidget):
             self.library.add_bytes(data.text().encode("utf-8"), f"붙여 넣은 글 {stamp}.txt")
         else:
             self.message.emit("복사한 글이나 그림이 없습니다. 화면은 Windows+Shift+S로 캡처할 수 있습니다.")
+
+    def record(self) -> None:
+        """회의나 강의를 녹음해 자료로 등록한다. 버튼을 다시 누르면 끝난다."""
+        if self.recording:
+            self.finish_recording()
+            return
+        self.speaker.stop()
+        folder = paths.originals_dir()
+        folder.mkdir(parents=True, exist_ok=True)
+        path = folder / f"{uuid.uuid4().hex}.recording"
+        try:
+            self.recorder.start(path)
+        except (SoundError, OSError) as exc:
+            path.unlink(missing_ok=True)
+            self.message.emit(str(exc) if isinstance(exc, SoundError) else "녹음 파일을 만들지 못했습니다. 디스크 여유를 확인해 주세요.")
+            return
+        self.recording = path
+        self.record_timer.start()
+        self._record_tick()
+
+    def _record_tick(self) -> None:
+        self.record_button.setText(f"녹음 끝내기 ({clock(self.recorder.seconds)})")
+        if self.recorder.seconds >= MAX_SECONDS - 60 or not self.recorder.stream:
+            self.finish_recording()
+
+    def finish_recording(self) -> None:
+        path, self.recording = self.recording, None
+        self.record_timer.stop()
+        self.record_button.setText("녹음해서 등록")
+        if path is None:
+            return
+        seconds = self.recorder.seconds
+        self.recorder.stop()
+        if seconds < 1:
+            path.unlink(missing_ok=True)
+            self.message.emit("녹음이 너무 짧아 등록하지 않았습니다.")
+        else:
+            self.library.add_recording(path)
+            self.message.emit("녹음을 등록했습니다. 글로 바꾸는 데 시간이 걸립니다.")
 
     def dragEnterEvent(self, event) -> None:
         if any(u.isLocalFile() for u in event.mimeData().urls()):
@@ -297,7 +346,7 @@ class DocumentsPage(QWidget):
         keep = self.part.currentIndex() if same else 0
         self.part.blockSignals(True)
         self.part.clear()
-        self.part.addItems([p["label"] + (" · 글자 인식" if p["method"] == "ocr" else "") for p in self.parts])
+        self.part.addItems([p["label"] + {"ocr": " · 글자 인식", "speech": " · 음성 인식"}.get(p["method"], "") for p in self.parts])
         wanted = data[1] if data and data[1] is not None else keep
         self.part.setCurrentIndex(max(0, min(wanted, len(self.parts) - 1)) if self.parts else -1)
         self.part.blockSignals(False)
@@ -318,6 +367,8 @@ class DocumentsPage(QWidget):
         notes = []
         if part and part["method"] == "ocr":
             notes.append("그림에서 읽은 글이라 틀린 글자가 있을 수 있습니다. 직접 고칠 수 있습니다.")
+        if part and part["method"] == "speech":
+            notes.append("소리를 컴퓨터가 알아들은 글이라 틀린 곳이 있을 수 있습니다. 줄 수를 그대로 두고 고치면 듣기 학습에도 반영됩니다.")
         if part and part["edited"] is not None:
             notes.append("고친 글입니다. 처음에 읽은 글도 남아 있습니다.")
         self.note.setText(" ".join(notes))

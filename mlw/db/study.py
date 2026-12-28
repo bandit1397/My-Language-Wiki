@@ -85,7 +85,7 @@ class Study:
         out = [f"많이 틀린 문법: {r['ref'].partition('/')[2]} ({NAMES.get(r['language'], '')}, {r['total']}번 중 {r['wrong']}번 틀림)"
                for r in self.weak_grammar()]
         today = dt.date.today().isoformat()
-        for kind, name in (("grammar", "문법 문제"), ("reading", "독해 문제")):
+        for kind, name in (("grammar", "문법 문제"), ("reading", "독해 문제"), ("dictation", "받아쓰기")):
             r = self.conn.execute("SELECT COUNT(*), COALESCE(SUM(correct),0) FROM study_answers WHERE kind=? AND created_at>=?",
                                   (kind, today)).fetchone()
             if r[0]:

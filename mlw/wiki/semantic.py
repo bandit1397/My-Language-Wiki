@@ -9,16 +9,13 @@ import threading
 from pathlib import Path
 
 from ..core import hardware
+from ..core.lowmemory import LowMemory
 
 MODEL = "multilingual-e5-small-int8-1"  # 모델이나 글 나누는 방식을 바꾸면 이 이름도 바꾼다
 NEED_GB = 0.9  # 측정한 최대 사용량은 약 0.55GB
 CHUNK = 350
 _engine = None
 _lock = threading.Lock()
-
-
-class LowMemory(Exception):
-    pass
 
 
 def folder() -> Path:

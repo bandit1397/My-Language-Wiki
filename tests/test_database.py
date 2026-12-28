@@ -156,3 +156,27 @@ def test_upgrade_from_version_5_keeps_every_row(tmp_path, words, monkeypatch):
     assert {t: [tuple(r) for r in new.conn.execute(f'SELECT * FROM "{t}"')] for t in tables} == before
     assert new.study.passages() == [] and new.study.chats() == []
     new.close()
+
+
+def test_upgrade_from_version_6_keeps_documents_and_answers(tmp_path, monkeypatch):
+    path = tmp_path / "mlw.db"
+    with monkeypatch.context() as m:
+        m.setattr(schema, "MIGRATIONS", schema.MIGRATIONS[:6])
+        old = Database(path)
+        old.study.record("grammar", "ja/x", "q", "ja", "a", True)
+        for number in (1, 2):
+            old.conn.execute("INSERT INTO documents(id,name,origin,kind,status,added_at) VALUES (?,?,'','txt','done','')", (number, f"{number}.txt"))
+        for part, document, text in ((5, 1, "The deadline is Friday."), (9, 2, "Meeting notes")):
+            old.conn.execute("INSERT INTO document_parts VALUES (?,?,0,'1부분',?,?,'text')", (part, document, text, "고친 글" if part == 9 else None))
+        old.conn.commit()
+        old.documents.rebuild_index()
+        before = {t: [tuple(r) for r in old.conn.execute(f"SELECT * FROM {t}")] for t in ("documents", "document_parts", "study_answers")}
+        old.close()
+    new = Database(path)
+    assert {t: [tuple(r) for r in new.conn.execute(f"SELECT * FROM {t}")] for t in before} == before
+    assert [h["document_id"] for h in new.documents.search("deadline")] == [1]
+    new.study.record("dictation", "text:1", "q", "ja", "a", False)
+    new.documents.delete(1)
+    assert new.documents.search("deadline") == [] and [p["id"] for p in new.documents.parts(2)] == [9]
+    assert new.conn.execute("PRAGMA foreign_key_check").fetchall() == []
+    new.close()

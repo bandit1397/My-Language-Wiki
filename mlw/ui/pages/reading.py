@@ -11,6 +11,7 @@ from ...db.database import LANGUAGES
 from ...nlp.base import ROLES
 from ...study import grammar, reading
 from ..ai import OFF, AiRunner
+from ..speech import Item
 from ..common import button, confirm, label
 from ..theme import Display, clamp, span
 from .grammar import quiz_html
@@ -32,6 +33,8 @@ class ReadingPage(QWidget):
     message = Signal(str)
     grammar_requested = Signal(str)
     entry_requested = Signal(int)
+    speak = Signal(object)
+    listen_requested = Signal(str)
 
     def __init__(self, db, words, ai: AiRunner, display: Display):
         super().__init__()
@@ -88,7 +91,13 @@ class ReadingPage(QWidget):
         first = QWidget()
         box = QVBoxLayout(first)
         box.setContentsMargins(0, 8, 0, 0)
-        box.addWidget(self.korean)
+        self.listen_button = button("전체 듣기", lambda: self.speak.emit([Item(t, self.current["language"]) for t, _ in self.current["sentences"]]))
+        self.practice_button = button("듣기 학습에서 열기", lambda: self.listen_requested.emit(f"passage:{self.current['id']}"))
+        bar = QHBoxLayout()
+        for w in (self.korean, self.listen_button, self.practice_button):
+            bar.addWidget(w)
+        bar.addStretch(1)
+        box.addLayout(bar)
         box.addWidget(self.text, 1)
 
         self.daily = QCheckBox("매일 정한 시간이 지나면 언어별로 한 편씩 준비")
@@ -179,7 +188,8 @@ class ReadingPage(QWidget):
         self.ai_button.setEnabled(self.ai.usable and running is None)
         self.ai_button.setToolTip("이 컴퓨터 안의 AI로 만듭니다." if self.ai.usable else OFF)
         self.stop_button.setEnabled(running is not None)
-        self.delete_button.setEnabled(self.current is not None)
+        for b in (self.delete_button, self.listen_button, self.practice_button):
+            b.setEnabled(self.current is not None)
         if running:
             self.status.setText(f"AI가 {LANGUAGES[running[1]]} 지문을 만드는 중입니다. 몇 분에서 수십 분 걸릴 수 있습니다. 그동안 다른 화면을 써도 됩니다.")
 
@@ -317,7 +327,8 @@ class ReadingPage(QWidget):
     def _text_html(self) -> str:
         c, d, out = self.display.colors, self.display, [self._wait_note()]
         for i, text, korean, a in self._rows():
-            out.append(f"<p>{span(f'{i}. ', color=c.muted)}{span(text, self.current['language'], d.font_size + 4)}")
+            out.append(f"<p>{span(f'{i}. ', color=c.muted)}{span(text, self.current['language'], d.font_size + 4)}"
+                       f'  <a href="say:{i - 1}" style="text-decoration:none;">{span("듣기", color=c.accent)}</a>')
             if a and d.show_reading:
                 out.append(f"<br>{span(reading_of(a), self.current['language'], color=c.muted)}")
             if not self.hide_korean:
@@ -391,6 +402,8 @@ class ReadingPage(QWidget):
         kind, _, value = url.toString(QUrl.ComponentFormattingOption.FullyDecoded).partition(":")
         if kind == "grammar":
             self.grammar_requested.emit(value)
+        elif kind == "say":
+            self.speak.emit([Item(self.current["sentences"][int(value)][0], self.current["language"])])
         elif kind == "entry":
             self.entry_requested.emit(int(value))
         elif kind == "save" and (e := self.words.entry(int(value))):

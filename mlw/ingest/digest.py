@@ -131,6 +131,7 @@ def markdown(title: str, document: dict, parts: list[dict]) -> str:
                   for w in d["words"]]
     lines += ["", "## 본문", ""]
     for p in parts:
-        note = " (글자 인식 결과, 틀릴 수 있음)" if p["method"] == "ocr" and p["edited"] is None else ""
+        note = {"ocr": " (글자 인식 결과, 틀릴 수 있음)", "speech": " (음성 인식 결과, 틀릴 수 있음)"}.get(p["method"], "") \
+            if p["edited"] is None else ""
         lines += [f"### {p['label']}{note}", "", p["body"], ""]
     return "\n".join(lines).rstrip() + "\n"

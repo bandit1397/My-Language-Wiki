@@ -24,7 +24,7 @@ def self_test(report: Path) -> int:
     from .ui.main_window import MainWindow
 
     from .study import grammar as grammar_data, reading
-    from .wiki.semantic import LowMemory
+    from .core.lowmemory import LowMemory
     lines, failed, skipped = [], False, False
 
     def check(name: str, action) -> None:
@@ -67,6 +67,8 @@ def self_test(report: Path) -> int:
         check("글자 인식 (네 언어)", _ocr_works)
         check("PDF 읽기", lambda: _pdf_works(Path(tmp)))
         check("뜻으로 찾기", _meaning_works)
+        check("음성 만들기와 음성 인식 (세 언어)", _speech_works)
+        check("음성 파일 읽기", lambda: _audio_works(Path(tmp)))
         check("문법 자료와 내장 지문", lambda: len(grammar_data.search("하면 할수록")) >= 3 and len(reading.builtin()) >= 12)
         check("단어장 등록·삭제", lambda: db.add_vocabulary(words.entry(1), "뜻") and (db.delete_vocabulary(1) or not db.vocabulary()))
         check("외부 네트워크 차단", blocked)
@@ -114,6 +116,30 @@ def _meaning_works() -> bool:
     best = (semantic.embed(queries, query=True) @ semantic.embed(texts).T).argmax(1).tolist()
     semantic.unload()
     return best == [0, 1, 2]
+
+
+def _speech_works() -> bool:
+    """문장을 소리로 만들고, 그 소리를 다시 글로 바꿔 원문과 비교한다."""
+    from .speech import recognize, sound, voice
+    from .speech.compare import compare
+    texts = {"en": "The meeting was postponed until next week.", "ja": "会議は来週に延期されました。", "zh": "我们明天早上九点开会。"}
+    audio = {k: sound.resample(voice.synthesize(v, k)[0], voice.RATE, recognize.RATE).astype("int16") for k, v in texts.items()}
+    voice.unload()
+    heard = {k: " ".join(s.text for s in recognize.transcribe(v, k)[1]) for k, v in audio.items()}
+    recognize.unload()
+    results = [compare(texts[k], heard[k], k, by_sound=True) for k in texts]
+    return all(r.right >= r.total * 0.8 for r in results)
+
+
+def _audio_works(folder: Path) -> bool:
+    """Windows 의 미디어 기능으로 소리를 읽을 수 있는지. 재생 부품이 들어 있는지도 본다."""
+    import numpy as np
+    import sounddevice
+
+    from .speech import decode, sound
+    sound.save_wav(folder / "tone.wav", (np.sin(np.arange(44100) / 20) * 9000).astype(np.int16), 44100)
+    sounddevice.query_hostapis()
+    return abs(len(decode._media_foundation(folder / "tone.wav", lambda: False)) - decode.RATE) < 400
 
 
 def _pdf_works(folder: Path) -> bool:

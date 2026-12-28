@@ -7,6 +7,7 @@ from PySide6.QtWidgets import QHBoxLayout, QLineEdit, QListWidget, QListWidgetIt
 
 from ...db.database import LANGUAGES
 from ...study import grammar
+from ..speech import Item
 from ..common import button, label, language_combo
 from ..theme import Display, span
 
@@ -35,6 +36,7 @@ def quiz_html(d: Display, language: str, number: int, question: str, options: li
 class GrammarPage(QWidget):
     message = Signal(str)
     wiki_requested = Signal(int)
+    speak = Signal(object)
 
     def __init__(self, db, display: Display):
         super().__init__()
@@ -127,6 +129,7 @@ class GrammarPage(QWidget):
 
         def pair(text: str, korean: str, name: str = "") -> str:
             return (f"<p>{span(name + '  ', color=c.muted) if name else ''}{span(text, x.language, d.font_size + 2)}"
+                    + f'  <a href="say:{quote(text, safe="")}" style="text-decoration:none;">{span("듣기", color=c.accent)}</a>'
                     + (f"<br>{span(korean, color=c.muted)}" if d.show_translation else "") + "</p>")
 
         out = [f"<p>{span(x.title, x.language, d.font_size + 8, bold=True)}</p>",
@@ -164,7 +167,9 @@ class GrammarPage(QWidget):
 
     def _link(self, url: QUrl) -> None:
         kind, _, value = url.toString(QUrl.ComponentFormattingOption.FullyEncoded).partition(":")
-        if kind == "open":
+        if kind == "say":
+            self.speak.emit([Item(unquote(value), self.item.language)])
+        elif kind == "open":
             self.open(unquote(value))
             self.fill()
         elif kind == "pick":

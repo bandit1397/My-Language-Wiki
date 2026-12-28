@@ -15,3 +15,6 @@ onnxruntime==1.32.0
 opencv-python-headless==5.1.0.95
 # 의미 검색
 tokenizers==1.0.1
+# 음성 만들기, 인식, 녹음과 재생
+ctranslate2==4.9.5
+sounddevice==0.5.6

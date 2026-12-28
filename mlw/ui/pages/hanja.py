@@ -9,6 +9,7 @@ from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (QHBoxLayout, QLineEdit, QListWidget, QListWidgetItem, QSplitter, QTextBrowser,
                                QVBoxLayout, QWidget)
 
+from ..speech import Item
 from ..common import button, label
 from ..theme import Display, span
 from .dictionary import link
@@ -95,9 +96,10 @@ def hanja_html(h: dict, d: Display, words, neighbours) -> str:
     name = f"{radical} ({radical_info['hun'].split(',')[0]})" if radical_info and radical_info["hun"] else radical
     chars = lambda text, lang: "&nbsp;".join(link(f"hanja:{quote(x)}", x, lang, c.accent) for x in text)
     rows = [("부수", span(f"{name}, {h['radical']}번 부수")), ("총획수", span(f"{h['strokes']}획"))]
+    say = "&nbsp;&nbsp;" + link(f"say:{quote(h['char'])}", "듣기", "ko", c.accent)
     if d.show_reading:
-        rows += [("중국어 병음", span(h["pinyin"] or "-", "zh")), ("일본어 음독", span(h["onyomi"] or "-", "ja")),
-                 ("일본어 훈독", span(h["kunyomi"] or "-", "ja"))]
+        rows += [("중국어 병음", span(h["pinyin"] or "-", "zh") + (say.replace("say:", "say-zh:") if h["pinyin"] else "")), ("일본어 음독", span(h["onyomi"] or "-", "ja") + (say.replace("say:", "say-on:") if h["onyomi"] else "")),
+                 ("일본어 훈독", span(h["kunyomi"] or "-", "ja") + (say.replace("say:", "say-kun:") if h["kunyomi"] else ""))]
     for title, key, lang in (("중국어 간체자", "simplified", "zh"), ("번체자(정자)", "traditional", "zh"),
                              ("일본어 신자체", "shinjitai", "ja")):
         if h[key]:
@@ -130,6 +132,7 @@ def hanja_html(h: dict, d: Display, words, neighbours) -> str:
 
 class HanjaPage(QWidget):
     entry_requested = Signal(int)
+    speak = Signal(object)
 
     def __init__(self, words, display: Display):
         super().__init__()
@@ -216,5 +219,9 @@ class HanjaPage(QWidget):
         if kind == "hanja":
             self.box.setText(unquote(value))
             self.run_search()
+        elif kind.startswith("say-") and (h := self.words.hanja(unquote(value))):
+            key, language = {"say-zh": ("pinyin", "zh"), "say-on": ("onyomi", "ja"), "say-kun": ("kunyomi", "ja")}[kind]
+            readings = dict.fromkeys(x.replace(".", "").strip("- ") for x in h[key].replace("、", ",").split(","))
+            self.speak.emit([Item(h["char"], language, x) for x in list(readings)[:6] if x])
         elif kind == "entry" and value.isdigit():
             self.entry_requested.emit(int(value))

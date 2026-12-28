@@ -16,6 +16,8 @@ $pyiArgs = @('-m', 'PyInstaller', '--noconfirm', '--log-level', 'WARN', '--windo
     '--collect-submodules', 'spacy.lang.en', '--collect-submodules', 'spacy.lang.zh', '--collect-submodules', 'spacy.pipeline',
     '--collect-data', 'rapidocr', '--hidden-import', 'olefile', '--add-data', "$root\dictdata\ocr\korean_PP-OCRv5_rec_mobile.onnx;ocr",
     '--hidden-import', 'tokenizers', '--add-data', "$root\dictdata\embedding;embedding",
+    '--add-data', "$root\dictdata\voice;voice", '--add-data', "$root\dictdata\whisper;whisper",
+    '--collect-binaries', 'ctranslate2', '--hidden-import', 'ctranslate2', '--exclude-module', 'onnx', '--exclude-module', 'torch', '--exclude-module', 'transformers',
     '--copy-metadata', 'spacy', '--copy-metadata', 'spacy-legacy', '--copy-metadata', 'thinc', '--copy-metadata', 'srsly',
     '--exclude-module', 'jieba', '--exclude-module', 'IPython', '--exclude-module', 'pytest',
     '--exclude-module', 'PySide6.QtNetwork', '--exclude-module', 'PySide6.QtQml',
@@ -23,6 +25,7 @@ $pyiArgs = @('-m', 'PyInstaller', '--noconfirm', '--log-level', 'WARN', '--windo
     'scripts\launcher.py')
 if (-not (Test-Path "$root\dictdata\ocr\korean_PP-OCRv5_rec_mobile.onnx")) { throw 'OCR model missing. Run: python -m dictbuild.fetch' }
 if (-not (Test-Path "$root\dictdata\embedding\model.onnx") -or -not (Test-Path "$root\dictdata\embedding\tokenizer.json")) { throw 'Embedding model missing. Run: python -m dictbuild.fetch' }
+foreach ($f in 'voice\model.onnx', 'voice\english.json', 'whisper\model.bin') { if (-not (Test-Path "$root\dictdata\$f")) { throw "$f missing. Run: python -m dictbuild.fetch" } }
 & $py @pyiArgs
 if ($LASTEXITCODE -ne 0) { throw 'PyInstaller failed.' }
 
@@ -32,6 +35,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Unexpected DLL in the package.' }
 $out = Join-Path $root 'dist\MyLanguageWiki'
 # Video support of OpenCV is not used.
 Remove-Item (Join-Path $out '_internal\cv2\opencv_videoio_ffmpeg*.dll')
+Get-ChildItem (Join-Path $out '_internal') -Recurse -Include 'libportaudio*-asio.dll', 'libportaudio32bit.dll', 'libportaudioarm64.dll', 'libportaudio.dylib', 'cudnn64_9.dll' | Remove-Item
 Copy-Item (Join-Path $PSScriptRoot 'selftest.bat') $out
 Copy-Item (Join-Path $PSScriptRoot '*.txt') $out
 Copy-Item (Join-Path $root 'LICENSES.md') $out

@@ -15,6 +15,7 @@ import json
 import shutil
 import sys
 import urllib.request
+import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -47,6 +48,8 @@ FILES = {
 
 
 DATA = RAW.parent
+_KOKORO = "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/1939ad2a8e416c0acfeecc08a694d14ef25f2231/"
+_WHISPER = "https://huggingface.co/Systran/faster-whisper-small/resolve/536b0662742c02347bc0e980a01041f333bce120/"
 _E5 = "https://huggingface.co/Xenova/multilingual-e5-small/resolve/761b726dd34f/"
 # 모델 파일: 위치 → (주소, SHA-256). 버전을 고정하고 해시가 다르면 쓰지 않는다
 MODELS = {
@@ -57,7 +60,55 @@ MODELS = {
     # 의미 검색 (MIT, intfloat/multilingual-e5-small 의 8비트 ONNX 변환본). 해시는 처음 받아 시험한 파일의 값
     "embedding/model.onnx": (_E5 + "onnx/model_int8.onnx", "4d24e2bc01a447951524466ef533e52944bf48509e6552810bcee1a2711cb02c"),
     "embedding/tokenizer.json": (_E5 + "tokenizer.json", "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39"),
+    # 음성 만들기 (Kokoro-82M, Apache-2.0). 해시는 처음 받아 시험한 파일의 값
+    "voice/tokenizer.json": (_KOKORO + "tokenizer.json", "77a02c8e164413299b4b4c403b14f8e0e1c1b727db4d46a09d6327b861060a34"),
+    "voice/af_heart.bin": (_KOKORO + "voices/af_heart.bin", "d583ccff3cdca2f7fae535cb998ac07e9fcb90f09737b9a41fa2734ec44a8f0b"),
+    "voice/am_michael.bin": (_KOKORO + "voices/am_michael.bin", "1d1f21dd8da39c30705cd4c75d039d265e9bc4a2a93ed09bc9e1b1225eb95ba1"),
+    "voice/jf_alpha.bin": (_KOKORO + "voices/jf_alpha.bin", "56b479360aad9f367aeb8cef908f9201cf48b4555e488c5f4590c9dfcd978bb6"),
+    "voice/jm_kumo.bin": (_KOKORO + "voices/jm_kumo.bin", "09e959d239724c734d65661f06f14cdabcddfd476bfaaad905a937099ae9e64f"),
+    "voice/zf_xiaoxiao.bin": (_KOKORO + "voices/zf_xiaoxiao.bin", "03adb5d5e3ddd88b047954e974e651cb0a4b524c985057e5d872e962c7be1169"),
+    "voice/zm_yunxi.bin": (_KOKORO + "voices/zm_yunxi.bin", "7243892fb4e560d47014090ddf010f8b8b790f3c6b029ff82b2ac06aa4e27c8b"),
+    # 음성 인식 (Whisper small, MIT)
+    "whisper/config.json": (_WHISPER + "config.json", "b55496ac7940a7ae47d2c01eab40edfd8701feec1229d9cce3b40014383fb828"),
+    "whisper/tokenizer.json": (_WHISPER + "tokenizer.json", "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab"),
+    "whisper/vocabulary.txt": (_WHISPER + "vocabulary.txt", "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913"),
+    # 아래 셋은 그대로 쓰지 않고 BUILT 에서 바꾼다
+    "raw/kokoro.onnx": (_KOKORO + "onnx/model.onnx", "8fbea51ea711f2af382e88c833d9e288c6dc82ce5e98421ea61c058ce21a34cb"),
+    "raw/whisper-small.bin": (_WHISPER + "model.bin", "3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671"),
+    "raw/misaki.whl": ("https://files.pythonhosted.org/packages/82/ec/0ee4110ddb54278b8f21c40a140370ae8f687036c4edf578316602697c56/misaki-0.9.4-py3-none-any.whl",
+                       "90e2eeb169786c014c429e5058d2ea6bcd02d651f2a24450ba6c9ffc0f8da15a"),
 }
+
+
+def _english(wheel: Path, target: Path) -> None:
+    """misaki 의 영어 발음 사전 둘을 합친다. 사람이 확인한 쪽(gold)을 우선한다."""
+    with zipfile.ZipFile(wheel) as z:
+        silver, gold = (json.loads(z.read(f"misaki/data/us_{x}.json")) for x in ("silver", "gold"))
+    target.write_text(json.dumps({**silver, **gold}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
+def _voice(source: Path, target: Path) -> None:
+    from .kokoro16 import convert
+    convert(source, target)
+
+
+def _whisper(source: Path, target: Path) -> None:
+    from .whisper8 import convert
+    convert(source, target)
+
+
+BUILT = {"voice/english.json": ("raw/misaki.whl", _english), "voice/model.onnx": ("raw/kokoro.onnx", _voice),
+         "whisper/model.bin": ("raw/whisper-small.bin", _whisper)}
+
+
+def build_model(name: str) -> None:
+    target, (source, make) = DATA / name, BUILT[name]
+    if target.exists():
+        return
+    fetch_model(source)
+    part = target.with_name(target.name + ".part")
+    make(DATA / source, part)
+    part.replace(target)
 
 
 def fetch_model(name: str) -> None:
@@ -65,11 +116,15 @@ def fetch_model(name: str) -> None:
     if target.exists():
         return
     target.parent.mkdir(parents=True, exist_ok=True)
-    with _open(url) as r:
-        data = r.read()
-    if hashlib.sha256(data).hexdigest() != expected:
+    part = target.with_name(target.name + ".part")
+    with _open(url) as r, part.open("wb") as f:  # 큰 파일을 메모리에 올리지 않는다
+        shutil.copyfileobj(gzip.GzipFile(fileobj=r) if r.headers.get("Content-Encoding") == "gzip" else r, f, 1 << 20)
+    with part.open("rb") as f:
+        actual = hashlib.file_digest(f, "sha256").hexdigest()
+    if actual != expected:
+        part.unlink()
         raise ValueError("모델 파일의 해시가 다릅니다")
-    target.write_bytes(data)
+    part.replace(target)
 
 
 def _open(url: str):
@@ -106,9 +161,9 @@ def main() -> int:
     path = RAW / "manifest.json"
     manifest = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     failed = False
-    for name in MODELS:
+    for name in [n for n in MODELS if not n.startswith("raw/")] + list(BUILT):
         try:
-            fetch_model(name)
+            build_model(name) if name in BUILT else fetch_model(name)
         except Exception as exc:
             failed = True
             print(f"{name}: 실패 {type(exc).__name__}: {exc}")

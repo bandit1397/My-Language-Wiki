@@ -97,7 +97,7 @@ def test_unsafe_and_unsupported(tmp_path, monkeypatch):
     monkeypatch.setattr(extract, "MAX_UNPACKED", 1000)
     with pytest.raises(ExtractError, match="너무 커지는"):
         read(make.docx(tmp_path / "b.docx", ["가" * 5000]))
-    for name in ("a.doc", "a.exe", "a.mp3", "noext"):
+    for name in ("a.doc", "a.exe", "a.mid", "noext"):
         with pytest.raises(ExtractError):
             kind_of(Path(name))
 

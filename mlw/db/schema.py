@@ -317,6 +317,45 @@ MIGRATIONS: list[str] = [
         created_at TEXT NOT NULL
     );
     """,
+    # 7: 음성 자료. 번호(id)를 그대로 옮겨야 document_fts 와 어긋나지 않는다
+    """
+    CREATE TABLE document_parts_new (
+        id INTEGER PRIMARY KEY,
+        document_id INTEGER NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+        position INTEGER NOT NULL,
+        label TEXT NOT NULL,
+        original TEXT NOT NULL,
+        edited TEXT,
+        method TEXT NOT NULL CHECK (method IN ('text','ocr','speech')),
+        UNIQUE (document_id, position)
+    );
+    INSERT INTO document_parts_new SELECT id, document_id, position, label, original, edited, method FROM document_parts;
+    DROP TABLE document_parts;
+    ALTER TABLE document_parts_new RENAME TO document_parts;
+    CREATE TABLE study_answers_new (  -- kind: grammar, reading, dictation. 앞으로 늘어나므로 제한하지 않는다
+        id INTEGER PRIMARY KEY,
+        kind TEXT NOT NULL,
+        ref TEXT NOT NULL,
+        name TEXT NOT NULL,
+        language TEXT NOT NULL,
+        chosen TEXT NOT NULL,
+        correct INTEGER NOT NULL,
+        created_at TEXT NOT NULL
+    );
+    INSERT INTO study_answers_new SELECT id, kind, ref, name, language, chosen, correct, created_at FROM study_answers;
+    DROP TABLE study_answers;
+    ALTER TABLE study_answers_new RENAME TO study_answers;
+    CREATE INDEX idx_study_answers_ref ON study_answers(kind, ref);
+    CREATE TABLE audio_segments (
+        document_id INTEGER NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+        position INTEGER NOT NULL,
+        number INTEGER NOT NULL,
+        start REAL NOT NULL,
+        stop REAL NOT NULL,
+        text TEXT NOT NULL,
+        PRIMARY KEY (document_id, position, number)
+    ) WITHOUT ROWID;
+    """,
 ]
 
 

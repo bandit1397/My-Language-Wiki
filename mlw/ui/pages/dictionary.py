@@ -10,6 +10,7 @@ from ...core import japanese
 from ...core.search import FUZZY, search
 from ...db.database import LANGUAGES
 from ..common import button, confirm, label
+from ..speech import Item
 from ..theme import Display, span
 
 HAN = re.compile(r"[\u3400-\u9fff]")
@@ -19,7 +20,7 @@ def link(target: str, text: str, lang: str, color: str) -> str:
     return f'<a style="text-decoration:none" href="{target}">{span(text, lang, color=color)}</a>'
 
 
-def entry_html(e: dict, d: Display) -> str:
+def entry_html(e: dict, d: Display, speak: bool = False) -> str:
     c, lang = d.colors, e["language"]
     muted = lambda text, language="ko": span(text, language, color=c.muted)
     big = d.cjk_size if lang in ("ja", "zh") else max(d.font_size + 9, 18)
@@ -73,8 +74,8 @@ def entry_html(e: dict, d: Display) -> str:
         out.append("</table>")
     if e["examples"]:
         out.append("<h3>예문</h3>")
-        for x in e["examples"]:
-            out.append("<p>" + span(x["text"], lang, d.font_size + 2))
+        for i, x in enumerate(e["examples"]):
+            out.append("<p>" + span(x["text"], lang, d.font_size + 2) + ("  " + link(f"say:{i}", "듣기", "ko", c.accent) if speak else ""))
             if x["reading"] and d.show_reading:
                 out.append("<br>" + span(x["reading"], lang, color=c.accent))
             if d.show_translation and (x["ko"] or x["en"]):
@@ -122,6 +123,7 @@ class DictionaryPage(QWidget):
     hanja_requested = Signal(str)
     side_changed = Signal(str)
     message = Signal(str)
+    speak = Signal(object)
 
     def __init__(self, db, words, display: Display):
         super().__init__()
@@ -132,6 +134,9 @@ class DictionaryPage(QWidget):
         self.results.currentItemChanged.connect(self._selected)
         self.detail = QTextBrowser()
         self.detail.setOpenLinks(False)
+        self.detail.anchorClicked.connect(self._say_example)
+        self.listen_button = button("발음 듣기", self.say)
+        self.listen_button.setEnabled(False)
         self.vocab_button = button("단어장에 추가", self.toggle_vocabulary, "primary")
         self.vocab_button.setEnabled(False)
 
@@ -143,6 +148,7 @@ class DictionaryPage(QWidget):
         ll.addWidget(self.results, 1)
         bar = QHBoxLayout()
         bar.addStretch(1)
+        bar.addWidget(self.listen_button)
         bar.addWidget(self.vocab_button)
         rl.addLayout(bar)
         rl.addWidget(self.detail, 1)
@@ -187,6 +193,7 @@ class DictionaryPage(QWidget):
     def refresh(self) -> None:
         e = self.words.entry(self.current) if self.current else None
         self.vocab_button.setEnabled(e is not None)
+        self.listen_button.setEnabled(e is not None)
         if e is None:
             self.detail.clear()
             self.vocab_button.setText("단어장에 추가")
@@ -194,9 +201,18 @@ class DictionaryPage(QWidget):
             return
         saved = self.db.saved_word(e)
         self.vocab_button.setText("단어장에서 빼기" if saved else "단어장에 추가")
-        self.detail.setHtml(entry_html(e, self.display))
+        self.detail.setHtml(entry_html(e, self.display, speak=True))
         compounds = self.words.words_with(e["headword"], e["language"], exclude=e["id"])
         self.side_changed.emit(side_html(e, self.display, saved, compounds))
+
+    def say(self) -> None:
+        if e := self.words.entry(self.current) if self.current else None:
+            self.speak.emit([Item(e["headword"], e["language"], e["reading"] if e["language"] != "en" else "")])
+
+    def _say_example(self, url: QUrl) -> None:
+        kind, _, value = url.toString().partition(":")
+        if kind == "say" and (e := self.words.entry(self.current)):
+            self.speak.emit([Item(e["examples"][int(value)]["text"], e["language"])])
 
     def toggle_vocabulary(self) -> None:
         e = self.words.entry(self.current) if self.current else None

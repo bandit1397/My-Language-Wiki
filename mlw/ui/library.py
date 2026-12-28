@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import hashlib
 import os
 import threading
@@ -13,6 +14,7 @@ from PySide6.QtCore import QObject, QRunnable, QThreadPool, QTimer, Signal
 from ..core import applog, paths
 from ..db import documents as d
 from ..ingest import digest, ocr
+from ..speech import recognize
 from ..ingest.extract import KINDS, MAX_FILE, ExtractError, kind_of, parts
 
 WATCH_INTERVAL = 30_000
@@ -89,7 +91,7 @@ class _ExtractTask(QRunnable):
                 return ocr.recognize(image, self.stop.is_set)
 
             # 그만둘 때 읽다 만 부분은 버리고 다음에 그 부분부터 다시 한다
-            for part in parts(path, kind, recognize, start=len(self.texts)):
+            for part in parts(path, kind, recognize, start=len(self.texts), cancelled=self.stop.is_set):
                 if self.stop.is_set():
                     break
                 self.texts.append(part.text)
@@ -98,7 +100,7 @@ class _ExtractTask(QRunnable):
             if self.stop.is_set():
                 self.signals.stopped.emit(number)
             elif not any(t.strip() for t in self.texts):
-                self.signals.finished.emit(number, None, "글자를 찾지 못했습니다.")
+                self.signals.finished.emit(number, None, "말소리를 찾지 못했습니다." if kind == "audio" else "글자를 찾지 못했습니다.")
             else:
                 self.signals.finished.emit(number, result, "")
         except ExtractError as exc:
@@ -186,6 +188,15 @@ class Library(QObject):
         self.changed.emit()
         self._next()
 
+    def add_recording(self, recorded: Path) -> None:
+        """데이터 폴더 안에 녹음한 파일을 등록한다."""
+        with recorded.open("rb") as f:
+            name = hashlib.file_digest(f, "sha256").hexdigest() + ".wav"
+        recorded.replace(recorded.with_name(name))
+        self.docs.add(f"녹음 {dt.datetime.now():%Y-%m-%d %H%M%S}.wav", str(recorded.with_name(name)), "audio")
+        self.changed.emit()
+        self._next()
+
     def retry(self, document_id: int) -> None:
         document = self.docs.get(document_id)
         if document and document["status"] == d.ERROR and document["kind"]:
@@ -228,6 +239,7 @@ class Library(QObject):
         self.current = document = self.docs.next_waiting()
         if document is None:
             ocr.unload()
+            self.pool.start(recognize.unload)
             self.progress.emit()
             return
         self.stop = threading.Event()
@@ -264,7 +276,7 @@ class Library(QObject):
     def _part(self, number: int, part) -> None:
         if self.closed:
             return
-        self.docs.save_part(number, part.position, part.total, part.label, part.text, part.method)
+        self.docs.save_part(number, part.position, part.total, part.label, part.text, part.method, part.segments)
         self.done_parts, self.total_parts = part.position + 1, part.total
         self.progress.emit()
 
