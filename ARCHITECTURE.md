@@ -61,13 +61,14 @@ mlw/
   ui/               PySide6 화면 (pages/ 에 메뉴별 화면)
     library.py      등록 대기열, 폴더 감시
     charts.py       막대그래프
+    manual.py       사용 설명서 (data/manual.md)
     lock.py         암호 창, 잠금 화면, 진행 창
     ai.py           로컬 AI 작업을 하나씩 실행
     speech.py       재생 순서, 음성 만들기와 인식을 작업 스레드에서 실행
     sources.py      듣기·말하기에 쓸 글 고르기
     finder.py       의미 검색과 문서 비교를 작업 스레드에서 실행
 dictbuild/          사전 원본 내려받기와 변환. 개발 컴퓨터에서만 쓰며 배포본에 넣지 않는다
-scripts/            배포본 만들기
+scripts/            배포본(build.ps1), 설치 파일(build_installer.ps1, installer.nsi), 라이선스 모으기
 tests/
 ```
 

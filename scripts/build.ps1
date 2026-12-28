@@ -10,7 +10,7 @@ $version = & $py -c 'import mlw; print(mlw.__version__)'
 
 $pyiArgs = @('-m', 'PyInstaller', '--noconfirm', '--log-level', 'WARN', '--windowed', '--onedir',
     '--name', 'MyLanguageWiki', '--paths', $root, '--specpath', 'build',
-    '--add-data', "$root\mlw\data\*.json;mlw/data", '--add-data', "$root\mlw\data\*.txt;mlw/data",
+    '--add-data', "$root\mlw\data\*.json;mlw/data", '--add-data', "$root\mlw\data\*.txt;mlw/data", '--add-data', "$root\mlw\data\*.md;mlw/data",
     '--collect-all', 'en_core_web_sm', '--collect-all', 'zh_core_web_sm',
     '--collect-all', 'sudachipy', '--collect-all', 'sudachidict_small', '--collect-data', 'pypinyin',
     '--collect-submodules', 'spacy.lang.en', '--collect-submodules', 'spacy.lang.zh', '--collect-submodules', 'spacy.pipeline',
@@ -39,6 +39,12 @@ Get-ChildItem (Join-Path $out '_internal') -Recurse -Include 'libportaudio*-asio
 Copy-Item (Join-Path $PSScriptRoot 'selftest.bat') $out
 Copy-Item (Join-Path $PSScriptRoot '*.txt') $out
 Copy-Item (Join-Path $root 'LICENSES.md') $out
+& $py scripts\collect_licenses.py (Join-Path $out 'licenses')
+if ($LASTEXITCODE -ne 0) { throw 'License texts failed.' }
+& $py scripts\make_manual.py "$root\build\manual.html"
+if ($LASTEXITCODE -ne 0) { throw 'Manual failed.' }
+# The name is Korean. Keep this script ASCII because Windows PowerShell 5.1 misreads UTF-8 without BOM.
+Copy-Item "$root\build\manual.html" (Join-Path $out (-join [char[]](0xC0AC,0xC6A9,0xC124,0xBA85,0xC11C) + '.html'))
 $dict = Join-Path $root 'dictdata\mlw_dictionary.db'
 if (-not (Test-Path $dict)) { throw 'Dictionary missing. Run: python -m dictbuild.build' }
 New-Item -ItemType Directory -Force (Join-Path $out 'dictionary') | Out-Null

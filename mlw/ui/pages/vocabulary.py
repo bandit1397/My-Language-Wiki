@@ -31,9 +31,9 @@ class VocabularyPage(QWidget):
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.verticalHeader().hide()
         header = self.table.horizontalHeader()
-        header.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
-        header.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
-        header.setSectionResizeMode(MEMO, QHeaderView.ResizeMode.Stretch)
+        for column in (2, MEMO):
+            header.setSectionResizeMode(column, QHeaderView.ResizeMode.Stretch)
+        header.setResizeContentsPrecision(100)  # 폭은 보이는 줄 근처 100줄만 보고 정한다
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.AllEditTriggers)
         self.table.itemChanged.connect(self._edited)
         self.table.itemSelectionChanged.connect(self._update_buttons)
@@ -60,6 +60,8 @@ class VocabularyPage(QWidget):
         rows, learned = self.db.reviews.everything(self.filter.currentData()), self.db.reviews.words()
         today = dt.date.today()
         self._loading = True
+        self.table.setUpdatesEnabled(False)
+        self.table.setRowCount(0)
         self.table.setRowCount(len(rows))
         for r, v in enumerate(rows):
             reading = v["reading"] if self.display.show_reading else ""
@@ -80,6 +82,11 @@ class VocabularyPage(QWidget):
                 if col != MEMO:
                     item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
                 self.table.setItem(r, col, item)
+        # 자동 폭 조절을 켜 두면 칸을 넣을 때마다 모든 줄을 다시 재서 단어가 많을 때 멈춘다
+        for column in range(self.table.columnCount()):
+            if column not in (2, MEMO):
+                self.table.resizeColumnToContents(column)
+        self.table.setUpdatesEnabled(True)
         self.learned = learned
         self._loading = False
         self.count.setText(f"{len(rows)}개" if rows else "등록한 단어가 없습니다. 사전에서 '단어장에 추가'를 누르세요.")

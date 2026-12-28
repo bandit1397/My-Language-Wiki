@@ -9,6 +9,7 @@
 | Python 3.13 | PSF License | |
 | PySide6 / Qt 6 (Essentials) | LGPLv3 / GPL / 상용 중 선택 | LGPLv3로 사용. 폴더 방식 배포라 Qt DLL을 교체할 수 있다. 소스: https://code.qt.io |
 | SQLite | Public Domain | |
+| NSIS 설치 프로그램 틀 | zlib/libpng | 설치 파일에만 들어간다. 압축은 zlib 방식 |
 | PyInstaller 부트로더 | GPL + 배포 예외 | 만든 프로그램의 라이선스를 제한하지 않는다 |
 | 샘플 사전 | 이 프로젝트에서 작성 | |
 | 문법 자료 98항목, 독해 지문 12편 | 이 프로젝트에서 작성 | 개발할 때 AI(Claude)로 새로 썼다. 기출문제나 교재를 옮기지 않았다. 전문가 감수 전 |
@@ -37,9 +38,11 @@
 | Pillow | MIT-CMU | 그림 읽기 |
 | pyclipper / Shapely (GEOS) | MIT / BSD (GEOS는 LGPL-2.1) | RapidOCR이 사용. 폴더 방식이라 DLL을 교체할 수 있다 |
 | Microsoft Visual C++ 런타임 DLL 3개 | Microsoft 재배포 조건 | ONNX Runtime에 필요 |
-| NumPy, pydantic, requests, Jinja2 등 | BSD / MIT / Apache-2.0 | spaCy가 사용. 개별 라이선스 전문은 공개 배포 전에 모은다 |
+| NumPy, pydantic, requests, Jinja2 등 | BSD / MIT / Apache-2.0 | spaCy가 사용. 전문은 `licenses` 폴더에 있다 |
 
-이 프로젝트 자체의 라이선스는 아직 정하지 않았다. 배포본을 공개적으로 나눠 주기 전에 LGPLv3 전문 첨부 등 고지를 보완한다.
+이 프로젝트 자체의 라이선스는 아직 정하지 않았다.
+배포본의 `licenses` 폴더에 라이브러리의 라이선스 전문을 넣는다. (`scripts/collect_licenses.py`가 모으고, 패키지에 없는 것은 `scripts/licenses`에 둔다)
+다른 사람에게 배포본을 나눠 주기 전에 남은 일: 위 표의 "확인" 항목, 사전 자료의 표시 조건, 이 프로젝트의 라이선스 결정.
 
 ### 사전 파일 (mlw_dictionary.db)
 

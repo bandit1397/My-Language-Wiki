@@ -9,7 +9,7 @@
 - 테스트: `.venv\Scripts\python -m pytest -q` (UI와 나머지를 나눠 동시에 실행 가능: `tests/test_ui.py tests/test_library.py`)
 - 사전 만들기: `python -m dictbuild.fetch` 후 `python -m dictbuild.build` (약 2분 30초). 결과는 `dictdata/`(Git 제외)
 - 실행: `run.bat`
-- 배포본: `powershell -ExecutionPolicy Bypass -File scripts\build.ps1` (배포본 자체 점검 포함)
+- 배포본: `powershell -ExecutionPolicy Bypass -File scripts\build.ps1` (배포본 자체 점검 포함). 설치 파일은 이어서 `scripts\build_installer.ps1`
 
 ## 반드시 지킬 것
 

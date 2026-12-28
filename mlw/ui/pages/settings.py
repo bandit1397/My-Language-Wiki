@@ -15,6 +15,7 @@ class SettingsPage(QWidget):
     changed = Signal(str, str)
     message = Signal(str)
     check_ai = Signal()
+    manual_requested = Signal()
 
     def __init__(self, db, dictionary, display: Display):
         super().__init__()
@@ -76,7 +77,7 @@ class SettingsPage(QWidget):
         if paths.looks_cloud_synced(paths.data_dir()):
             data.addRow("주의", label("클라우드 동기화 폴더로 보입니다. 자료가 외부로 복사될 수 있으니 다른 위치를 사용하세요."))
         data.addRow("", label("암호 걸기, 자동 잠금, 백업은 [보안 및 백업] 메뉴에 있습니다.", "muted"))
-        data.addRow("", self._row(button("폴더 열기", self._open_folder),
+        data.addRow("", self._row(button("사용 설명서 (F1)", self.manual_requested.emit), button("폴더 열기", self._open_folder),
                                   button("검색 기록 지우기", self._clear_history)))
 
         c = QFormLayout()

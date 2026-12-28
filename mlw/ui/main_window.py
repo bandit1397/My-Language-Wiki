@@ -11,6 +11,7 @@ from .ai import AiRunner
 from .common import button, language_combo
 from .finder import Finder
 from .library import Library
+from .manual import ManualDialog
 from .lock import UnlockDialog, offer_new_password
 from .speech import Speaker
 from .pages.dictionary import DictionaryPage
@@ -78,6 +79,7 @@ class MainWindow(QMainWindow):
         self.db, self.words, self.notice = db, dictionary, notice
         self.after: tuple[str, object] | None = None  # 창과 DB 를 닫은 뒤에 할 일 (app.py 가 한다)
         self.lock_dialog: UnlockDialog | None = None
+        self.manual: ManualDialog | None = None
         self.display = theme.Display.from_settings(db.settings())
         self.setWindowTitle("My Language Wiki")
         self.setMinimumSize(900, 600)
@@ -215,6 +217,7 @@ class MainWindow(QMainWindow):
         self.speaker.message.connect(lambda text: self.statusBar().showMessage(text, 8000))
         self.settings.changed.connect(self.change_setting)
         self.settings.check_ai.connect(self.check_ai)
+        self.settings.manual_requested.connect(self.open_manual)
         self.security.lock_requested.connect(self.lock)
         self.security.close_requested.connect(self.close_for)
         for page in (self.dictionary, self.sentence, self.documents, self.wiki, self.grammar, self.reading, self.teacher,
@@ -246,7 +249,7 @@ class MainWindow(QMainWindow):
             ("Ctrl+S", self._save), ("Ctrl+Return", self._analyze), ("Ctrl+Enter", self._analyze), ("Ctrl+1", lambda: self.go("홈")), ("Ctrl+2", lambda: self.go("통합사전")),
             ("Ctrl+3", lambda: self.go("문장 분석")), ("Ctrl+4", lambda: self.go("개인 단어장")), ("Ctrl+5", lambda: self.go("한자사전")),
             ("Ctrl+6", lambda: self.go("자료 등록")), ("Ctrl+7", lambda: self.go("나의 지식 Wiki")), ("Ctrl+8", lambda: self.go("지식 그래프")),
-            ("Ctrl+L", self.lock), ("Ctrl+,", lambda: self.go("환경설정")), ("F11", self._fullscreen),
+            ("F1", self.open_manual), ("Ctrl+L", self.lock), ("Ctrl+,", lambda: self.go("환경설정")), ("F11", self._fullscreen),
             ("Ctrl+=", lambda: self._zoom(1)), ("Ctrl++", lambda: self._zoom(1)), ("Ctrl+-", lambda: self._zoom(-1)),
         ):
             QShortcut(QKeySequence(keys), self, action)
@@ -361,6 +364,13 @@ class MainWindow(QMainWindow):
     def _analyze(self) -> None:
         if self.stack.currentWidget() is self.sentence:
             self.sentence.start()
+
+    def open_manual(self) -> None:
+        if self.manual is None:
+            self.manual = ManualDialog(self)
+        self.manual.show()
+        self.manual.raise_()
+        self.manual.activateWindow()
 
     def _fullscreen(self) -> None:
         self.showNormal() if self.isFullScreen() else self.showFullScreen()
