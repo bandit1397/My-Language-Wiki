@@ -74,7 +74,6 @@ class GraphPage(QWidget):
         self.center: int | None = None
         self._pending: int | None = None
         self.category = QComboBox()
-        self.category.setMinimumHeight(32)
         self.category.addItem("모든 분류", "")
         for key, name in CATEGORIES.items():
             self.category.addItem(name, key)
@@ -94,7 +93,7 @@ class GraphPage(QWidget):
         bar.addWidget(self.all_button)
         bar.addWidget(self.status, 1)
         box = QVBoxLayout(self)
-        box.setContentsMargins(20, 16, 20, 20)
+        box.setContentsMargins(26, 20, 26, 20)
         box.addWidget(label("지식 그래프", "title"))
         box.addLayout(bar)
         box.addWidget(self.legend)

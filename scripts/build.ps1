@@ -8,7 +8,8 @@ if (-not (Test-Path $py)) { throw 'Create .venv first (see README.md).' }
 $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
 $version = & $py -c 'import mlw; print(mlw.__version__)'
 
-$pyiArgs = @('-m', 'PyInstaller', '--noconfirm', '--log-level', 'WARN', '--windowed', '--onedir',
+$pyiArgs = @('-m', 'PyInstaller', '--noconfirm', '--log-level', 'WARN', '--windowed', '--onedir', '--icon', "$root\scripts\app.ico",
+    '--add-data', "$root\mlw\data\icons;mlw/data/icons",
     '--name', 'MyLanguageWiki', '--paths', $root, '--specpath', 'build',
     '--add-data', "$root\mlw\data\*.json;mlw/data", '--add-data', "$root\mlw\data\*.txt;mlw/data", '--add-data', "$root\mlw\data\*.md;mlw/data",
     '--collect-all', 'en_core_web_sm', '--collect-all', 'zh_core_web_sm',

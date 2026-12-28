@@ -60,6 +60,9 @@ mlw/
   data/             문법 자료(grammar_*.txt), 내장 지문(readings.txt), 샘플 사전
   ui/               PySide6 화면 (pages/ 에 메뉴별 화면)
     library.py      등록 대기열, 폴더 감시
+    theme.py        색, 글꼴, 모양 (밝은 화면과 어두운 화면)
+    icons.py        직접 그린 아이콘
+    rows.py         메뉴와 목록의 줄 모양
     charts.py       막대그래프
     manual.py       사용 설명서 (data/manual.md)
     lock.py         암호 창, 잠금 화면, 진행 창

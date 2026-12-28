@@ -10,7 +10,7 @@ from ...db.database import LANGUAGES
 from ...db.review import KINDS
 from ...study import grammar, plan, quiz, srs
 from ..charts import BarChart
-from ..common import button, label
+from ..common import button, card, label
 from ..theme import Display, clamp, span
 
 
@@ -44,10 +44,11 @@ class StatsPage(QWidget):
             box = QFrame()
             box.setObjectName("card")
             inner = QVBoxLayout(box)
-            inner.setContentsMargins(12, 8, 12, 8)
+            inner.setContentsMargins(16, 12, 16, 12)
+            inner.setSpacing(2)
             self.tiles[name] = QLabel("")
-            self.tiles[name].setObjectName("title")
-            inner.addWidget(QLabel(name))
+            self.tiles[name].setObjectName("number")
+            inner.addWidget(label(name, "muted"))
             inner.addWidget(self.tiles[name])
             tiles.addWidget(box, i // 4, i % 4)
 
@@ -60,7 +61,6 @@ class StatsPage(QWidget):
                 ("하루 단어 연습 목표", self.words, self.word_bar, "goal_reviews", 500, 20, "개"))):
             spin.setRange(1, high)
             spin.setSuffix(unit)
-            spin.setMinimumHeight(32)
             spin.setValue(clamp(settings.get(key), 1, high, default))
             spin.valueChanged.connect(lambda n, key=key: (db.set_setting(key, str(n)), self._goals()))
             goals.addWidget(QLabel(name), row, 0)
@@ -79,13 +79,13 @@ class StatsPage(QWidget):
             w.setOpenLinks(False)
             w.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
             w.anchorClicked.connect(lambda url: self._link(url.toString()))
-            w.document().documentLayout().documentSizeChanged.connect(lambda size, w=w: w.setFixedHeight(int(size.height()) + 8))
+            w.document().documentLayout().documentSizeChanged.connect(lambda size, w=w: w.setFixedHeight(int(size.height()) + 18))
 
         body = QWidget()
         body.setObjectName("plain")
         box = QVBoxLayout(body)
         box.setContentsMargins(0, 0, 12, 0)
-        box.setSpacing(10)
+        box.setSpacing(12)
         box.addLayout(tiles)
         box.addWidget(label("오늘 할 일", "section"))
         box.addWidget(self.plan)
@@ -94,14 +94,13 @@ class StatsPage(QWidget):
         row.addWidget(self.stop_button)
         row.addStretch(1)
         box.addLayout(row)
-        box.addWidget(label("목표", "section"))
-        box.addLayout(goals)
-        box.addWidget(self.goal_note)
-        box.addWidget(label("공부한 시간 (최근 30일, 분)", "section"))
-        box.addWidget(self.time_chart)
-        box.addWidget(label("앞으로 14일 동안 복습할 단어 (개)", "section"))
-        box.addWidget(self.due_chart)
-        box.addWidget(label("이미 배운 단어의 일정만 셉니다. 새로 배우거나 틀리면 늘어납니다.", "muted"))
+        for title, *inside in (("목표", goals, self.goal_note), ("공부한 시간 (최근 30일, 분)", self.time_chart),
+                               ("앞으로 14일 동안 복습할 단어 (개)", self.due_chart,
+                                label("이미 배운 단어의 일정만 셉니다. 새로 배우거나 틀리면 늘어납니다.", "muted"))):
+            column = QVBoxLayout()
+            for w in inside:
+                column.addLayout(w) if w is goals else column.addWidget(w)
+            box.addWidget(card(column, title))
         box.addWidget(self.as_table)
         box.addWidget(self.tables)
         box.addWidget(label("공부 시간은 이 프로그램의 창이 앞에 있고 최근 2분 안에 키보드나 마우스를 쓴 동안과, 소리를 듣거나 녹음한 동안만 셉니다. "
@@ -114,7 +113,7 @@ class StatsPage(QWidget):
         scroll.setWidget(body)
         scroll.viewport().setAutoFillBackground(False)
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(20, 16, 20, 20)
+        layout.setContentsMargins(26, 20, 26, 20)
         layout.addWidget(label("학습 통계", "title"))
         layout.addWidget(scroll, 1)
 

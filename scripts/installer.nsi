@@ -22,6 +22,8 @@ VIAddVersionKey /LANG=1042 "ProductVersion" "${VERSION}"
 VIAddVersionKey /LANG=1042 "LegalCopyright" "LICENSES.md 참고"
 
 !define MUI_ABORTWARNING
+!define MUI_ICON "app.ico"
+!define MUI_UNICON "app.ico"
 !define MUI_WELCOMEPAGE_TEXT "인터넷이 없어도 되는 외국어 학습 프로그램을 설치합니다.$\r$\n$\r$\n관리자 권한은 필요 없습니다. 회사 컴퓨터라면 프로그램을 설치해도 되는지 먼저 담당자에게 확인하세요.$\r$\n$\r$\n이미 설치되어 있으면 프로그램만 새것으로 바꾸고, 단어장과 등록한 자료는 그대로 둡니다. My Language Wiki가 켜져 있으면 먼저 끄세요."
 !define MUI_FINISHPAGE_RUN "$INSTDIR\MyLanguageWiki.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "지금 실행"

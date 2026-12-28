@@ -42,7 +42,7 @@ class TeacherPage(QWidget):
         for w in (self.input, self.ask_button, self.stop_button, self.clear_button):
             row.addWidget(w, 1 if w is self.input else 0)
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(20, 16, 20, 20)
+        layout.setContentsMargins(26, 20, 26, 20)
         layout.addWidget(label("AI 개인 선생님", "title"))
         layout.addWidget(self.status)
         layout.addWidget(self.view, 1)

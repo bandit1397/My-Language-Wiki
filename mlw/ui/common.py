@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from PySide6.QtWidgets import QComboBox, QLabel, QMessageBox, QPushButton, QSizePolicy, QWidget
+from PySide6.QtWidgets import QComboBox, QFrame, QLabel, QLayout, QMessageBox, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
 from ..db.database import LANGUAGES
 
@@ -22,9 +22,21 @@ def button(text: str, slot, name: str = "") -> QPushButton:
     return b
 
 
+def card(inside: QLayout, title: str = "") -> QFrame:
+    """테두리가 있는 묶음 상자."""
+    box = QFrame()
+    box.setObjectName("card")
+    layout = QVBoxLayout(box)
+    layout.setContentsMargins(20, 16, 20, 18)
+    layout.setSpacing(12)
+    if title:
+        layout.addWidget(label(title, "section"))
+    layout.addLayout(inside)
+    return box
+
+
 def language_combo(first: str = "모든 언어", korean: bool = False) -> QComboBox:
     combo = QComboBox()
-    combo.setMinimumHeight(32)
     combo.addItem(first, "")
     for code, name in LANGUAGES.items():
         combo.addItem(name, code)

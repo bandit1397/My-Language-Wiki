@@ -175,7 +175,7 @@ class HanjaPage(QWidget):
         split.setSizes([230, 620])
         split.setChildrenCollapsible(False)
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(20, 16, 20, 20)
+        layout.setContentsMargins(26, 20, 26, 20)
         layout.addWidget(label("한자사전", "title"))
         layout.addLayout(top)
         layout.addWidget(split, 1)

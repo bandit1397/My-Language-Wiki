@@ -45,6 +45,7 @@ def test_all_18_menus_open(window):
 
 
 def test_search_shows_entry_and_records_history(window, db):
+    window.resize(1800, 800)  # 창이 좁으면 정보 패널을 숨긴다
     window.search_for("学习")
     assert page(window) is window.dictionary
     assert "xuéxí" in window.dictionary.detail.toPlainText()

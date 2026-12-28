@@ -84,7 +84,7 @@ class WritingPage(QWidget):
         split.setStretchFactor(1, 1)
         split.setChildrenCollapsible(False)
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(20, 16, 20, 20)
+        layout.setContentsMargins(26, 20, 26, 20)
         layout.addWidget(label("작문 첨삭", "title"))
         layout.addWidget(split, 1)
         self.refresh()

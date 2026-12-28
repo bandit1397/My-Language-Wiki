@@ -60,7 +60,6 @@ class ReadingPage(QWidget):
         self.list.currentItemChanged.connect(lambda item, _: item and item.data(Qt.ItemDataRole.UserRole) and self.open(
             item.data(Qt.ItemDataRole.UserRole)))
         self.language = QComboBox()
-        self.language.setMinimumHeight(32)
         for code, name in LANGUAGES.items():
             self.language.addItem(name, code)
         self.language.currentIndexChanged.connect(lambda _: self._levels())
@@ -68,12 +67,9 @@ class ReadingPage(QWidget):
         self.topic.addItem("주제 자동", "")
         for x in reading.TOPICS:
             self.topic.addItem(x, x)
-        for combo in (self.level, self.topic):
-            combo.setMinimumHeight(32)
         self.count = QSpinBox()
         self.count.setRange(5, 15)
         self.count.setSuffix("문장")
-        self.count.setMinimumHeight(32)
         self.count.setValue(clamp(settings.get("reading_count"), 5, 15, 10))
         self.count.valueChanged.connect(lambda n: db.set_setting("reading_count", str(n)))
         self.builtin_button = button("내장 지문 꺼내기", self.next_builtin)
@@ -107,7 +103,6 @@ class ReadingPage(QWidget):
         self.daily.setChecked(settings.get("reading_daily", "1") == "1")
         self.time = QTimeEdit(QTime.fromString(settings.get("reading_time", "09:00"), "HH:mm"))
         self.time.setDisplayFormat("HH:mm")
-        self.time.setMinimumHeight(30)
         self.use_ai = QCheckBox("자동으로 준비할 때 AI로 새로 만들기 (느리고 메모리를 많이 씁니다)")
         self.use_ai.setChecked(settings.get("reading_ai") == "1")
         for box_, key in ((self.daily, "reading_daily"), (self.use_ai, "reading_ai")):
@@ -151,7 +146,7 @@ class ReadingPage(QWidget):
         split.setStretchFactor(1, 1)
         split.setChildrenCollapsible(False)
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(20, 16, 20, 20)
+        layout.setContentsMargins(26, 20, 26, 20)
         layout.addWidget(label("독해 학습", "title"))
         layout.addWidget(split, 1)
         self._levels()

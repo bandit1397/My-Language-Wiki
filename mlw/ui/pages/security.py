@@ -9,7 +9,7 @@ from PySide6.QtWidgets import (QFileDialog, QFrame, QHBoxLayout, QLabel, QProgre
                                QWidget)
 
 from ...core import backup, netguard, paths, protect, vault
-from ..common import button, confirm, label
+from ..common import button, card, confirm, label
 from ..lock import CodeDialog, Job, PasswordDialog, UnlockDialog
 from ..theme import Display, clamp, span
 
@@ -60,7 +60,6 @@ class SecurityPage(QWidget):
         self.minutes.setRange(0, 240)
         self.minutes.setSuffix("분")
         self.minutes.setSpecialValueText("쓰지 않음")
-        self.minutes.setMinimumHeight(32)
         self.minutes.setValue(clamp(db.settings().get("lock_minutes"), 0, 240, 10))
         self.minutes.valueChanged.connect(lambda n: db.set_setting("lock_minutes", str(n)))
         self.backup_button = button("백업 만들기", self.make_backup, "primary")
@@ -75,7 +74,7 @@ class SecurityPage(QWidget):
         self.limits = QTextBrowser()
         for w in (self.log, self.limits):
             w.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-            w.document().documentLayout().documentSizeChanged.connect(lambda size, w=w: w.setFixedHeight(int(size.height()) + 8))
+            w.document().documentLayout().documentSizeChanged.connect(lambda size, w=w: w.setFixedHeight(int(size.height()) + 18))
 
         def row(*widgets) -> QHBoxLayout:
             r = QHBoxLayout()
@@ -87,23 +86,21 @@ class SecurityPage(QWidget):
         body.setObjectName("plain")
         box = QVBoxLayout(body)
         box.setContentsMargins(0, 0, 12, 0)
-        box.setSpacing(10)
-        box.addWidget(self.state)
-        box.addWidget(self.state_note)
-        box.addLayout(row(self.on_button, self.password_button, self.code_button, self.off_button))
+        box.setSpacing(14)
         self.lock_label = QLabel("쓰지 않으면 자동으로 잠그기")
-        box.addLayout(row(self.lock_label, self.minutes, self.lock_button))
-        box.addWidget(label("백업", "section"))
-        box.addWidget(label("단어장, 학습 기록, Wiki, 등록한 자료를 파일 하나에 암호화해 담습니다. 사전과 프로그램은 들어가지 않습니다. "
-                            "USB처럼 이 컴퓨터와 다른 곳에 보관하세요.", "muted"))
-        box.addLayout(row(self.backup_button, self.restore_button, self.cancel_button))
-        box.addWidget(self.bar)
-        box.addWidget(self.last)
-        box.addWidget(label("외부 연결", "section"))
-        box.addLayout(row(button("외부 연결이 막혀 있는지 점검", self.check_network)))
-        box.addWidget(self.network)
-        box.addWidget(label("자료 위치", "section"))
-        box.addWidget(self.places)
+        for title, *inside in (
+                ("암호", self.state, self.state_note, row(self.on_button, self.password_button, self.code_button, self.off_button),
+                 row(self.lock_label, self.minutes, self.lock_button)),
+                ("백업", label("단어장, 학습 기록, Wiki, 등록한 자료를 파일 하나에 암호화해 담습니다. 사전과 프로그램은 들어가지 않습니다. "
+                             "USB처럼 이 컴퓨터와 다른 곳에 보관하세요.", "muted"),
+                 row(self.backup_button, self.restore_button, self.cancel_button), self.bar, self.last),
+                ("외부 연결", row(button("외부 연결이 막혀 있는지 점검", self.check_network)), self.network),
+                ("자료 위치", self.places)):
+            column = QVBoxLayout()
+            column.setSpacing(10)
+            for w in inside:
+                column.addWidget(w) if isinstance(w, QWidget) else column.addLayout(w)
+            box.addWidget(card(column, title))
         box.addWidget(label("알아 둘 것", "section"))
         box.addWidget(self.limits)
         box.addWidget(label("보안 기록", "section"))
@@ -114,8 +111,9 @@ class SecurityPage(QWidget):
         scroll.setFrameShape(QFrame.Shape.NoFrame)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         scroll.setWidget(body)
+        scroll.viewport().setAutoFillBackground(False)
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(20, 16, 20, 20)
+        layout.setContentsMargins(26, 20, 26, 20)
         layout.addWidget(label("보안 및 백업", "title"))
         layout.addWidget(scroll, 1)
         self.bar.hide()

@@ -55,7 +55,6 @@ class WikiPage(QWidget):
         self.search.returnPressed.connect(self.run_search)
         self.search.textChanged.connect(lambda text: None if text else self.fill())
         self.category = QComboBox()
-        self.category.setMinimumHeight(32)
         self.category.addItem("모든 분류", "")
         for key, name in t.CATEGORIES.items():
             self.category.addItem(name, key)
@@ -84,8 +83,6 @@ class WikiPage(QWidget):
         self.language = QComboBox()
         for key, name in {"": "언어 없음", **LANGUAGES, "ko": "한국어"}.items():
             self.language.addItem(name, key)
-        for combo in (self.kind, self.language):
-            combo.setMinimumHeight(32)
         self.level = QLineEdit()
         self.level.setPlaceholderText("난이도")
         self.tags = QLineEdit()
@@ -149,7 +146,7 @@ class WikiPage(QWidget):
         split.setStretchFactor(1, 1)
         split.setChildrenCollapsible(False)
         box = QVBoxLayout(self)
-        box.setContentsMargins(20, 16, 20, 20)
+        box.setContentsMargins(26, 20, 26, 20)
         box.addWidget(label("나의 지식 Wiki", "title"))
         box.addLayout(row(button("새 문서", self.new, "primary"), button("전체 목차", self.show_index),
                           button("Obsidian 폴더로 내보내기", self.export), button("폴더에서 가져오기", self.bring_back), self.auto))

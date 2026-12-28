@@ -108,7 +108,6 @@ class DocumentsPage(QWidget):
         self.info.setOpenLinks(False)
         self.info.anchorClicked.connect(self._clicked)
         self.part = QComboBox()
-        self.part.setMinimumHeight(30)
         self.part.currentIndexChanged.connect(lambda _: self._show_part())
         self.body = QPlainTextEdit()
         self.body.textChanged.connect(self._update_buttons)
@@ -155,7 +154,7 @@ class DocumentsPage(QWidget):
         split.setStretchFactor(1, 1)
         split.setChildrenCollapsible(False)
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(20, 16, 20, 20)
+        layout.setContentsMargins(26, 20, 26, 20)
         layout.addWidget(label("자료 등록", "title"))
         layout.addWidget(label("파일을 이 화면에 끌어다 놓아도 됩니다. PDF, Word, Excel, PowerPoint, 한글, 텍스트, Markdown, 그림, 음성·동영상(MP3, WAV, M4A, MP4 등)을 읽습니다.", "muted"))
         layout.addLayout(row(button("파일 등록", self.choose_files, "primary"), button("폴더 전체 등록", self.choose_all),

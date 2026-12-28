@@ -13,7 +13,7 @@ from ...db.database import LANGUAGES
 from ...speech import voice
 from ...study import quiz, srs
 from ...study.quiz import Question
-from ..common import button, label, language_combo
+from ..common import button, card, label, language_combo
 from ..speech import Item
 from ..theme import FONTS, Display, clamp, span
 
@@ -87,13 +87,12 @@ class ReviewPage(QWidget):
         self.new.setValue(clamp(settings.get("new_per_day"), 0, 100, 10))
         self.new.valueChanged.connect(lambda n: (db.set_setting("new_per_day", str(n)), self._summary()))
         for w in (self.scope, self.mode, self.count, self.new):
-            w.setMinimumHeight(32)
-            w.setMaximumWidth(260)
-        self.language.setMaximumWidth(260)
+            w.setFixedWidth(280)
+        self.language.setFixedWidth(280)
         for w in (self.scope, self.mode, self.language):
             w.currentIndexChanged.connect(lambda _: self._summary())
         self.start_button = button("시작", self.start, "primary")
-        self.start_button.setMaximumWidth(260)
+        self.start_button.setFixedWidth(280)
         setup = QWidget()
         box = QVBoxLayout(setup)
         box.setContentsMargins(0, 0, 0, 0)
@@ -101,9 +100,14 @@ class ReviewPage(QWidget):
         form = QFormLayout()
         for name, w in (("무엇을", self.scope), ("어떻게", self.mode), ("언어", self.language), ("분량", self.count), ("하루에 새로 배울 단어", self.new)):
             form.addRow(name, w)
-        box.addLayout(form)
-        box.addWidget(self.detail)
-        box.addWidget(self.start_button)
+        form.setHorizontalSpacing(24)
+        form.setVerticalSpacing(10)
+        column = QVBoxLayout()
+        column.setSpacing(14)
+        column.addLayout(form)
+        column.addWidget(self.detail)
+        column.addWidget(self.start_button)
+        box.addWidget(card(column))
         box.addWidget(label("복습 시기는 FSRS라는 공개된 간격 반복 방식으로 정합니다. 맞힌 단어는 점점 뜸하게, 틀린 단어는 곧 다시 나옵니다. "
                             "날짜가 되기 전에 연습해서 맞힌 것은 일정을 바꾸지 않습니다.", "muted"))
         box.addStretch(1)
@@ -111,7 +115,7 @@ class ReviewPage(QWidget):
         # 문제
         self.progress = QProgressBar()
         self.progress.setFormat("%v / %m")
-        self.progress.setMaximumHeight(18)
+        self.progress.setFixedHeight(22)
         self.view = QTextBrowser()
         self.view.setOpenLinks(False)
         self.view.anchorClicked.connect(lambda url: self._link(url.toString()))
@@ -120,7 +124,7 @@ class ReviewPage(QWidget):
         grid = QGridLayout(self.option_box)
         grid.setContentsMargins(0, 0, 0, 0)
         for i, b in enumerate(self.options):
-            b.setMinimumHeight(44)
+            b.setMinimumHeight(48)
             grid.addWidget(b, i // 2, i % 2)
         self.input = QLineEdit()
         self.input.setMaxLength(200)
@@ -131,7 +135,7 @@ class ReviewPage(QWidget):
         rates = QHBoxLayout(self.rate_box)
         rates.setContentsMargins(0, 0, 0, 0)
         for b in self.rates.values():
-            b.setMinimumHeight(44)
+            b.setMinimumHeight(48)
             rates.addWidget(b)
         self.listen_button = button("듣기", self.say)
         self.next_button = button("다음 (Enter)", self.next, "primary")
@@ -171,7 +175,7 @@ class ReviewPage(QWidget):
         for w in (setup, play, end):
             self.stack.addWidget(w)
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(20, 16, 20, 20)
+        layout.setContentsMargins(26, 20, 26, 20)
         layout.addWidget(label("복습 및 시험", "title"))
         layout.addWidget(self.stack, 1)
 
@@ -231,7 +235,7 @@ class ReviewPage(QWidget):
             return out, missed
         self.number += 1
         self.start_button.setEnabled(False)
-        self.detail.setText("문제를 만드는 중입니다.")
+        self.detail.setText("문제를 만드는 중입니다. 처음 한 번은 몇 초 걸립니다.")
         self.pool.start(_Build(self.number, self.words, make, self.signals))
 
     def _built(self, number: int, questions: list[Question], missed: int) -> None:

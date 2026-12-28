@@ -7,7 +7,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QFormLayout, QFrame, QHBoxL
 
 from ... import __version__
 from ...core import explain, hardware, ollama, paths
-from ..common import button, confirm, label
+from ..common import button, card, confirm, label
 from ..theme import Display, clamp
 
 
@@ -21,7 +21,6 @@ class SettingsPage(QWidget):
         super().__init__()
         self.db, self.display = db, display
         self.theme = QComboBox()
-        self.theme.setMinimumHeight(30)
         self.theme.addItem("밝은 모드", "light")
         self.theme.addItem("다크 모드", "dark")
         self.font_size = self._spin(9, 20)
@@ -32,7 +31,6 @@ class SettingsPage(QWidget):
         self.translation = QCheckBox("예문 번역과 AI 해석 표시")
         self.korean_sound = QCheckBox("문장 분석에 한글 발음 표시 (참고용, 실제 소리와 다를 수 있음)")
         self.model = QComboBox()
-        self.model.setMinimumHeight(30)
         self.sync()
         self.theme.currentIndexChanged.connect(lambda: self.changed.emit("theme", self.theme.currentData()))
         self.font_size.valueChanged.connect(lambda v: self.changed.emit("font_size", str(v)))
@@ -53,11 +51,13 @@ class SettingsPage(QWidget):
         view.addRow("", self.korean_sound)
 
         self.ai_text = label("확인 중")
+        memory = label("모델 크기보다 약 1.4GB 많은 메모리가 비어 있어야 실행합니다. 부족하면 컴퓨터가 멈추지 않도록 실행하지 않고 알려 줍니다.", "muted")
+        memory.setMinimumWidth(420)  # 좁게 잡으면 위아래로 빈칸이 생긴다
         ai = QFormLayout()
         ai.addRow("상태", self.ai_text)
         ai.addRow("사용할 모델", self.model)
         ai.addRow("Ollama 포트", self.port)
-        ai.addRow("", label("모델 크기보다 약 1.4GB 많은 메모리가 비어 있어야 실행합니다. 부족하면 컴퓨터가 멈추지 않도록 실행하지 않고 알려 줍니다.", "muted"))
+        ai.addRow("", memory)
         ai.addRow("", self._row(button("다시 확인", self.check_ai.emit)))
 
         hw = hardware.detect(paths.data_dir())
@@ -85,23 +85,23 @@ class SettingsPage(QWidget):
             c.addRow(s["name"], label(" · ".join(filter(None, (s["role"], s["license"], s["url"]))), "muted"))
 
         body = QWidget()
+        body.setObjectName("plain")
         layout = QVBoxLayout(body)
-        layout.setContentsMargins(20, 16, 20, 20)
-        layout.setSpacing(10)
+        layout.setContentsMargins(26, 20, 26, 20)
+        layout.setSpacing(14)
         layout.addWidget(label("환경설정", "title"))
         for title, form in (("표시", view), ("로컬 AI", ai), ("이 컴퓨터", pc), ("내 자료", data), ("사전 출처와 라이선스", c)):
             form.setHorizontalSpacing(24)
-            form.setVerticalSpacing(8)
+            form.setVerticalSpacing(10)
             form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
-            layout.addWidget(label(title, "section"))
-            layout.addLayout(form)
-            layout.addSpacing(12)
+            layout.addWidget(card(form, title))
         layout.addWidget(label(f"My Language Wiki {__version__}", "muted"))
         layout.addStretch(1)
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
         scroll.setWidget(body)
+        scroll.viewport().setAutoFillBackground(False)
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.addWidget(scroll)
@@ -109,7 +109,6 @@ class SettingsPage(QWidget):
     @staticmethod
     def _spin(low: int, high: int) -> QSpinBox:
         s = QSpinBox()
-        s.setMinimumHeight(30)
         s.setRange(low, high)
         s.setSuffix(" pt")
         return s

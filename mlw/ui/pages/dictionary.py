@@ -164,7 +164,7 @@ class DictionaryPage(QWidget):
         split.setSizes([260, 520])
         split.setChildrenCollapsible(False)
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(20, 16, 20, 20)
+        layout.setContentsMargins(26, 20, 26, 20)
         layout.addWidget(label("통합사전", "title"))
         layout.addWidget(split, 1)
 

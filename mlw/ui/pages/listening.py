@@ -67,7 +67,6 @@ class ListeningPage(QWidget):
 
         def combo(values, current) -> QComboBox:
             w = QComboBox()
-            w.setMinimumHeight(32)
             for value, name in values:
                 w.addItem(name, value)
             w.setCurrentIndex(max(0, w.findData(current)))
@@ -92,11 +91,8 @@ class ListeningPage(QWidget):
         self.repeat.setSuffix("번씩")
         self.repeat.setValue(clamp(settings.get("listen_repeat"), 1, 10, 1))
         self.repeat.valueChanged.connect(lambda v: db.set_setting("listen_repeat", str(v)))
-        for w in (self.gap, self.repeat):
-            w.setMinimumHeight(32)
         self.loop = QCheckBox("끝나면 되풀이")
         self.voice = QComboBox()
-        self.voice.setMinimumHeight(32)
         self.voice.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
         self.voice.activated.connect(lambda _: db.set_setting(f"voice_{self._voice_language()}", self.voice.currentData()))
         self.show_text = QCheckBox("글 보기")
@@ -159,7 +155,7 @@ class ListeningPage(QWidget):
         split.setStretchFactor(1, 1)
         split.setChildrenCollapsible(False)
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(20, 16, 20, 20)
+        layout.setContentsMargins(26, 20, 26, 20)
         layout.addWidget(label("듣기 학습", "title"))
         layout.addWidget(split, 1)
         self._update()

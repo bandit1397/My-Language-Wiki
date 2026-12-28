@@ -3,7 +3,7 @@ from __future__ import annotations
 import datetime as dt
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QFont
+from PySide6.QtGui import QColor, QFont
 from PySide6.QtWidgets import QAbstractItemView, QHBoxLayout, QHeaderView, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget
 
 from ...db.database import LANGUAGES
@@ -30,6 +30,8 @@ class VocabularyPage(QWidget):
         self.table.setHorizontalHeaderLabels(["단어", "발음", "뜻", "언어", "메모 (눌러서 입력)", "등록일", "숙련도", "정답률", "다음 복습"])
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.verticalHeader().hide()
+        self.table.setShowGrid(False)
+        self.table.setAlternatingRowColors(True)
         header = self.table.horizontalHeader()
         for column in (2, MEMO):
             header.setSectionResizeMode(column, QHeaderView.ResizeMode.Stretch)
@@ -48,7 +50,7 @@ class VocabularyPage(QWidget):
         bar.addWidget(self.open_button)
         bar.addWidget(self.delete_button)
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(20, 16, 20, 20)
+        layout.setContentsMargins(26, 20, 26, 20)
         layout.addWidget(label("개인 단어장", "title"))
         layout.addLayout(bar)
         layout.addWidget(self.table, 1)
@@ -62,7 +64,9 @@ class VocabularyPage(QWidget):
         self._loading = True
         self.table.setUpdatesEnabled(False)
         self.table.setRowCount(0)
+        self.table.verticalHeader().setDefaultSectionSize(self.display.font_size * 2 + 14)
         self.table.setRowCount(len(rows))
+        colors = self.display.colors.languages
         for r, v in enumerate(rows):
             reading = v["reading"] if self.display.show_reading else ""
             values = (v["headword"], reading, v["meaning_ko"], LANGUAGES.get(v["language"], ""), v["memo"],
@@ -79,6 +83,8 @@ class VocabularyPage(QWidget):
                     font.setFamilies(FONTS[v["language"]])
                     item.setFont(font)
                     item.setData(Qt.ItemDataRole.UserRole, v)
+                if col == 3 and value in colors:
+                    item.setForeground(QColor(colors[value][0]))
                 if col != MEMO:
                     item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
                 self.table.setItem(r, col, item)

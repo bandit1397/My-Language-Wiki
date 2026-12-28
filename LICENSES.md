@@ -10,6 +10,7 @@
 | PySide6 / Qt 6 (Essentials) | LGPLv3 / GPL / 상용 중 선택 | LGPLv3로 사용. 폴더 방식 배포라 Qt DLL을 교체할 수 있다. 소스: https://code.qt.io |
 | SQLite | Public Domain | |
 | NSIS 설치 프로그램 틀 | zlib/libpng | 설치 파일에만 들어간다. 압축은 zlib 방식 |
+| 화면 아이콘, 프로그램 아이콘 | 이 프로젝트에서 직접 그림 | 외부 아이콘을 쓰지 않는다 |
 | PyInstaller 부트로더 | GPL + 배포 예외 | 만든 프로그램의 라이선스를 제한하지 않는다 |
 | 샘플 사전 | 이 프로젝트에서 작성 | |
 | 문법 자료 98항목, 독해 지문 12편 | 이 프로젝트에서 작성 | 개발할 때 AI(Claude)로 새로 썼다. 기출문제나 교재를 옮기지 않았다. 전문가 감수 전 |
