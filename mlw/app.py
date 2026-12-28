@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
+import io
 import os
-import sqlite3
 import sys
 import tempfile
 from pathlib import Path
@@ -23,6 +23,7 @@ def self_test(report: Path) -> int:
     from .ui import theme
     from .ui.main_window import MainWindow
 
+    from .core import hardware
     from .study import grammar as grammar_data, reading
     from .core.lowmemory import LowMemory
     lines, failed, skipped = [], False, False
@@ -71,6 +72,7 @@ def self_test(report: Path) -> int:
         check("음성 파일 읽기", lambda: _audio_works(Path(tmp)))
         check("문법 자료와 내장 지문", lambda: len(grammar_data.search("하면 할수록")) >= 3 and len(reading.builtin()) >= 12)
         check("복습 문제와 복습 일정", lambda: _review_works(words))
+        check("암호화, 백업과 복원", lambda: _security_works(Path(tmp)))
         check("단어장 등록·삭제", lambda: db.add_vocabulary(words.entry(1), "뜻") and (db.delete_vocabulary(1) or not db.vocabulary()))
         check("외부 네트워크 차단", blocked)
         families = set(QFontDatabase.families())
@@ -87,6 +89,10 @@ def self_test(report: Path) -> int:
         check("화면 만들기", window)
         words.close()
         db.close()
+    connected = hardware.network_connected()
+    if connected is not None:
+        lines.append("[알림] " + ("이 컴퓨터가 네트워크에 연결된 상태에서 점검했습니다. 연결을 끊고 한 번 더 점검하면 오프라인에서 되는지 확인할 수 있습니다."
+                                if connected else "네트워크가 끊긴 상태에서 점검했습니다."))
     lines.append("결과: " + ("실패한 항목이 있습니다." if failed else "건너뛴 항목 말고는 정상" if skipped else "모든 항목 정상"))
     report.write_text("\n".join(lines) + "\n", encoding="utf-8-sig")
     return 1 if failed else 0
@@ -135,6 +141,51 @@ def _review_works(words) -> bool:
     return works
 
 
+def _security_works(folder: Path) -> bool:
+    """임시 폴더의 가상 자료를 암호화하고, 백업하고, 복원하고, 다시 푼다."""
+    from .core import backup, protect, sealed, vault
+    from .db.database import Database
+    secret, before = "점검용 문장 SELFTEST", os.environ.get("MLW_DATA_DIR")
+    os.environ["MLW_DATA_DIR"] = str(folder / "security")
+
+    def opened() -> list[str]:
+        db = Database(paths.database_path(), vault.current and vault.current.key("database"))
+        try:
+            with sealed.reading(paths.original(db.documents.get(1)["stored"])) as f:
+                return [db.saved_texts()[0]["original"], f.read().decode()]
+        finally:
+            db.close()
+
+    def leaked() -> bool:
+        return any(secret.encode() in p.read_bytes() for p in (folder / "security").rglob("*") if p.is_file())
+    try:
+        paths.ensure_dirs()
+        db = Database(paths.database_path())
+        db.save_text(secret, "ko")
+        number = db.documents.add("a.txt", "a.txt", "txt")
+        sealed.write_from(io.BytesIO(secret.encode()).read, paths.original("a.txt"))
+        db.documents.set_stored(number, "0", "a.txt", 1)
+        db.close()
+        ok = leaked()
+        vault.current = vault.Vault.create("점검용 암호 1234")
+        protect.encrypt()
+        ok = ok and not leaked() and opened() == [secret, secret]
+        backup.create(folder / "b.mlwbackup")
+        ok = ok and secret.encode() not in (folder / "b.mlwbackup").read_bytes()
+        backup.prepare(folder / "b.mlwbackup", "점검용 암호 1234")
+        backup.swap()
+        vault.current = vault.Vault.unlock(vault.load(), "점검용 암호 1234")
+        ok = ok and opened() == [secret, secret]
+        protect.decrypt()
+        return ok and opened() == [secret, secret]
+    finally:
+        vault.current = None
+        if before is None:
+            del os.environ["MLW_DATA_DIR"]
+        else:
+            os.environ["MLW_DATA_DIR"] = before
+
+
 def _speech_works() -> bool:
     """문장을 소리로 만들고, 그 소리를 다시 글로 바꿔 원문과 비교한다."""
     from .speech import recognize, sound, voice
@@ -177,8 +228,11 @@ def main() -> int:
             report.write_text(f"결과: 점검을 시작하지 못했습니다. ({applog.describe(exc)})\n", encoding="utf-8-sig")
             return 1
 
+    from PySide6.QtCore import QCoreApplication, QEvent
     from PySide6.QtWidgets import QApplication, QMessageBox
 
+    from .core import backup, sealed, vault
+    from .db import engine
     from .db.database import Database
     from .db.dictionary import open_best
     from .db.schema import NewerDatabaseError
@@ -187,6 +241,7 @@ def main() -> int:
     app = QApplication(sys.argv[:1])
     app.setApplicationName("My Language Wiki")
     app.setStyle("Fusion")
+    app.setQuitOnLastWindowClosed(False)  # 암호 창을 닫을 때 끝나지 않게 한다
 
     def on_error(kind, exc, tb) -> None:
         if issubclass(kind, KeyboardInterrupt):
@@ -195,23 +250,106 @@ def main() -> int:
         QMessageBox.warning(None, "오류", f"작업 중 오류가 발생했습니다.\n오류 기록: {paths.log_path()}")
 
     sys.excepthook = on_error
+    words = None
+    events: list[tuple[str, str]] = []  # DB 를 열기 전에 있었던 일
     try:
-        paths.ensure_dirs()
-        db = Database(paths.database_path())
-    except NewerDatabaseError:
-        QMessageBox.critical(None, "시작할 수 없음",
-                             "자료가 더 새로운 버전의 프로그램에서 만들어졌습니다.\n최신 버전의 My Language Wiki로 열어 주세요.")
-        return 1
-    except (sqlite3.Error, OSError) as exc:
-        applog.log_exception(exc)
-        QMessageBox.critical(None, "시작할 수 없음",
-                             f"자료를 열 수 없습니다. 자료 파일은 변경하지 않았습니다.\n\n위치: {paths.database_path()}\n"
-                             "폴더의 쓰기 권한과 디스크 여유 공간을 확인해 주세요.")
-        return 1
-    words, notice = open_best()
-    window = MainWindow(db, words, notice)
-    window.show()
-    code = app.exec()
-    words.close()
-    db.close()
-    return code
+        while True:
+            try:
+                paths.ensure_dirs()
+                if backup.finish_swap():
+                    events.append(("restore", ""))
+                backup.discard()
+                sealed.clean_temp()
+                if not _unlock(events):
+                    return 0
+                db = Database(paths.database_path(), vault.current and vault.current.key("database"))
+            except NewerDatabaseError:
+                QMessageBox.critical(None, "시작할 수 없음",
+                                     "자료가 더 새로운 버전의 프로그램에서 만들어졌습니다.\n최신 버전의 My Language Wiki로 열어 주세요.")
+                return 1
+            except vault.DamagedVault:
+                QMessageBox.critical(None, "시작할 수 없음", "열쇠 파일이 손상되어 자료를 열 수 없습니다. 자료 파일은 변경하지 않았습니다.\n"
+                                     f"백업이 있으면 다음 두 파일을 백업해 둔 것으로 바꾸거나 새 폴더에 복원하세요.\n\n{vault.files()[0]}\n{vault.files()[1]}")
+                return 1
+            except (*engine.ERRORS, OSError) as exc:
+                applog.log_exception(exc)
+                lost = vault.current is None and not engine.is_plain(paths.database_path())
+                QMessageBox.critical(None, "시작할 수 없음",
+                                     f"자료를 열 수 없습니다. 자료 파일은 변경하지 않았습니다.\n\n위치: {paths.database_path()}\n"
+                                     + ("자료가 손상되었거나, 암호화한 자료의 열쇠 파일(security.json)이 없습니다." if lost else
+                                        "폴더의 쓰기 권한과 디스크 여유 공간을 확인해 주세요."))
+                return 1
+            for event in events:
+                db.log(*event)
+            events.clear()
+            if words is None:
+                words, notice = open_best()
+            window = MainWindow(db, words, notice)
+            window.closed.connect(app.quit)
+            window.show()
+            code = app.exec()
+            db.close()
+            if window.after is None:
+                return code
+            name, value = window.after
+            window.deleteLater()
+            QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+            _change_store(name, value, events)
+    finally:
+        if words is not None:
+            words.close()
+
+
+def _unlock(events: list) -> bool:
+    """암호화한 저장소면 암호를 묻는다. 그만두면 False. 암호화하거나 풀다가 멈춘 것이 있으면 이어서 끝낸다."""
+    from PySide6.QtCore import QCoreApplication
+
+    from .core import protect, vault
+    from .ui import theme
+    from .ui.lock import UnlockDialog, WorkDialog, offer_new_password, tell
+    data, vault.current = vault.load(), None
+    if data is None:
+        return True
+    theme.apply(QCoreApplication.instance(), theme.Display.from_settings({}))  # 설정도 잠겨 있어 기본 모양으로 보인다
+    dialog = UnlockDialog(lambda text: vault.Vault.unlock(data, text), locked=False)
+    if not dialog.exec():
+        return False
+    vault.current = dialog.value
+    events.append(("unlock", ""))
+    if dialog.failures:
+        events.append(("failed", f"{dialog.failures}번"))
+    if offer_new_password():
+        events.append(("password", ""))
+    if protect.unfinished():
+        work = WorkDialog("이어서 하기", "지난번에 끝내지 못한 암호화 작업을 이어서 합니다. 끄지 말고 기다려 주세요.", protect.finish)
+        if not work.run():
+            tell("끝내지 못함", f"{work.error}\n자료는 그대로 쓸 수 있습니다. 다음에 켤 때 다시 합니다.")
+    return True
+
+
+def _change_store(name: str, value, events: list) -> None:
+    """창과 DB 를 닫은 뒤에 저장소 전체를 바꾼다."""
+    from .core import backup, protect, vault
+    from .ui.lock import WorkDialog, explain, tell
+    if name == "restore":
+        try:
+            old = backup.swap()
+            vault.current = None
+            events.append(("restore", ""))
+            tell("복원", f"복원했습니다. 전의 자료는 지우지 않고 여기에 두었습니다.\n\n{old}")
+        except OSError as exc:
+            tell("복원", f"{explain(exc)}\n자료 폴더를 연 프로그램을 닫고 다시 켜면 이어서 합니다.")
+        return
+    if name == "encrypt":
+        vault.current = value
+    work = WorkDialog("암호 걸기" if name == "encrypt" else "암호화 풀기", "자료를 바꾸고 확인하는 중입니다. 끄지 말고 기다려 주세요.",
+                      protect.encrypt if name == "encrypt" else protect.decrypt)
+    if not work.run():
+        if vault.load() is None:
+            vault.current = None
+        tell("끝내지 못함", f"{work.error}\n다음에 켤 때 이어서 합니다." if vault.current else f"{work.error}\n암호를 걸지 않았습니다. 자료는 그대로입니다.")
+    elif name == "encrypt":
+        tell("암호 걸기", "자료를 모두 암호화했습니다. 이제 정한 암호로 여세요.")
+    else:
+        broken = f"\n손상되어 풀지 못한 사본이 {work.result_value}개 있습니다." if work.result_value else ""
+        tell("암호화 풀기", f"암호화를 풀었습니다. 이제 암호 없이 열립니다.{broken}")

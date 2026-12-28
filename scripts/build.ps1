@@ -17,7 +17,7 @@ $pyiArgs = @('-m', 'PyInstaller', '--noconfirm', '--log-level', 'WARN', '--windo
     '--collect-data', 'rapidocr', '--hidden-import', 'olefile', '--add-data', "$root\dictdata\ocr\korean_PP-OCRv5_rec_mobile.onnx;ocr",
     '--hidden-import', 'tokenizers', '--add-data', "$root\dictdata\embedding;embedding",
     '--add-data', "$root\dictdata\voice;voice", '--add-data', "$root\dictdata\whisper;whisper",
-    '--collect-binaries', 'ctranslate2', '--hidden-import', 'ctranslate2', '--exclude-module', 'onnx', '--exclude-module', 'torch', '--exclude-module', 'transformers',
+    '--collect-binaries', 'ctranslate2', '--hidden-import', 'ctranslate2', '--hidden-import', 'sqlcipher3._sqlite3', '--exclude-module', 'onnx', '--exclude-module', 'torch', '--exclude-module', 'transformers',
     '--copy-metadata', 'spacy', '--copy-metadata', 'spacy-legacy', '--copy-metadata', 'thinc', '--copy-metadata', 'srsly',
     '--exclude-module', 'jieba', '--exclude-module', 'IPython', '--exclude-module', 'pytest',
     '--exclude-module', 'PySide6.QtNetwork', '--exclude-module', 'PySide6.QtQml',

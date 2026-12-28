@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import hashlib
+import io
 import os
 import threading
 import uuid
@@ -11,7 +12,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QObject, QRunnable, QThreadPool, QTimer, Signal
 
-from ..core import applog, paths
+from ..core import applog, paths, sealed
 from ..db import documents as d
 from ..ingest import digest, ocr
 from ..speech import recognize
@@ -19,6 +20,8 @@ from ..ingest.extract import KINDS, MAX_FILE, ExtractError, kind_of, parts
 
 WATCH_INTERVAL = 30_000
 MAX_WATCHED = 5000
+RECORDING = ".recording"
+BROKEN_COPY = "프로그램이 보관한 사본이 손상되어 읽을 수 없습니다. 원래 파일이 있으면 다시 등록해 주세요."
 
 
 class _Signals(QObject):
@@ -29,30 +32,38 @@ class _Signals(QObject):
     scanned = Signal(object, bool)  # [(경로, 크기, 수정 시각)], 폴더를 읽었는지
 
 
-def store_copy(source: Path, stop: threading.Event) -> tuple[str, str, int]:
-    """원본을 읽기만 하고 데이터 폴더에 사본을 만든다. (해시, 사본 이름, 크기)"""
+def store_copy(origin: str, stop: threading.Event) -> tuple[str, str, int]:
+    """원본을 읽기만 하고 데이터 폴더에 사본을 만든다. 암호화한 저장소면 잠근다. (내용의 해시, 사본 이름, 크기)"""
     try:
-        size = source.stat().st_size
-        if size > MAX_FILE:
+        own = paths.inside(origin)
+        source = own or Path(origin)
+        if source.stat().st_size > MAX_FILE:
             raise ExtractError("파일이 너무 큽니다. (최대 500MB)")
-        folder = paths.originals_dir()
-        folder.mkdir(parents=True, exist_ok=True)
-        temporary = folder / f"{uuid.uuid4().hex}.part"
-        sha = hashlib.sha256()
-        try:
-            with source.open("rb") as src, temporary.open("wb") as dst:
-                while block := src.read(1 << 20):
+        suffix = Path(source.stem if own and source.suffix == sealed.SUFFIX else source.name).suffix.lower()
+        sha, size = hashlib.sha256(), 0
+        with sealed.reading(source) if own else source.open("rb") as src:
+            def read(count: int) -> bytes:
+                nonlocal size
+                block = src.read(count)
+                sha.update(block)
+                size += len(block)
+                return block
+            if own and suffix != RECORDING:  # 붙여 넣은 글은 이미 사본 폴더에 있다
+                while read(sealed.CHUNK):
                     if stop.is_set():
                         raise InterruptedError
-                    sha.update(block)
-                    dst.write(block)
-            name = sha.hexdigest() + source.suffix.lower()
-            temporary.replace(folder / name)
-        finally:
-            temporary.unlink(missing_ok=True)
+                return sha.hexdigest(), source.name, size
+            suffix = ".wav" if own else suffix
+            folder = paths.originals_dir()
+            made = folder / sealed.name_for(uuid.uuid4().hex, suffix)  # 내용을 다 읽어야 해시를 알 수 있어 나중에 이름을 바꾼다
+            sealed.write_from(read, made, stop.is_set)
+        name = sealed.name_for(sha.hexdigest(), suffix)
+        made.replace(folder / name)
         return sha.hexdigest(), name, size
     except (InterruptedError, ExtractError):
         raise
+    except sealed.Damaged:
+        raise ExtractError(BROKEN_COPY) from None
     except FileNotFoundError:
         raise ExtractError("파일이 없습니다. 옮겼거나 이름이 바뀌었는지 확인해 주세요.") from None
     except OSError:
@@ -67,7 +78,7 @@ class _StoreTask(QRunnable):
     def run(self) -> None:
         number = self.document["id"]
         try:
-            self.signals.stored.emit(number, *store_copy(Path(self.document["origin"]), self.stop))
+            self.signals.stored.emit(number, *store_copy(self.document["origin"], self.stop))
         except InterruptedError:
             self.signals.stopped.emit(number)
         except ExtractError as exc:
@@ -85,17 +96,18 @@ class _ExtractTask(QRunnable):
     def run(self) -> None:
         number, kind = self.document["id"], self.document["kind"]
         try:
-            path = paths.originals_dir() / self.document["stored"]
+            path = paths.original(self.document["stored"])
 
             def recognize(image) -> str:
                 return ocr.recognize(image, self.stop.is_set)
 
             # 그만둘 때 읽다 만 부분은 버리고 다음에 그 부분부터 다시 한다
-            for part in parts(path, kind, recognize, start=len(self.texts), cancelled=self.stop.is_set):
-                if self.stop.is_set():
-                    break
-                self.texts.append(part.text)
-                self.signals.part.emit(number, part)
+            with sealed.opened(path) as readable:
+                for part in parts(readable, kind, recognize, start=len(self.texts), cancelled=self.stop.is_set):
+                    if self.stop.is_set():
+                        break
+                    self.texts.append(part.text)
+                    self.signals.part.emit(number, part)
             result = None if self.stop.is_set() else digest.make(self.texts, self.words, self.stop.is_set)
             if self.stop.is_set():
                 self.signals.stopped.emit(number)
@@ -105,6 +117,8 @@ class _ExtractTask(QRunnable):
                 self.signals.finished.emit(number, result, "")
         except ExtractError as exc:
             self.signals.finished.emit(number, None, str(exc))
+        except OSError:
+            self.signals.finished.emit(number, None, BROKEN_COPY)
         except Exception as exc:  # 한 파일의 실패가 나머지를 막지 않게 한다
             applog.log_exception(exc)
             self.signals.finished.emit(number, None, "처리하는 중 오류가 났습니다.")
@@ -169,6 +183,9 @@ class Library(QObject):
             path = Path(name)
             if self.docs.is_queued(str(path)):
                 continue
+            if path.resolve().is_relative_to(paths.data_dir().resolve()):
+                self.message.emit("프로그램의 자료 폴더 안에 있는 파일은 등록하지 않습니다.")
+                continue
             try:
                 self.docs.add(path.name, str(path), kind_of(path))
                 added += 1
@@ -180,20 +197,15 @@ class Library(QObject):
 
     def add_bytes(self, data: bytes, name: str) -> None:
         """붙여 넣은 글과 화면 캡처. 데이터 폴더에 파일로 만든 뒤 등록한다."""
-        folder = paths.originals_dir()
-        folder.mkdir(parents=True, exist_ok=True)
-        path = folder / f"{hashlib.sha256(data).hexdigest()}{Path(name).suffix}"
-        path.write_bytes(data)
-        self.docs.add(name, str(path), kind_of(path))
+        path = paths.original(sealed.name_for(hashlib.sha256(data).hexdigest(), Path(name).suffix))
+        sealed.write_from(io.BytesIO(data).read, path)
+        self.docs.add(name, path.name, kind_of(Path(name)))
         self.changed.emit()
         self._next()
 
     def add_recording(self, recorded: Path) -> None:
-        """데이터 폴더 안에 녹음한 파일을 등록한다."""
-        with recorded.open("rb") as f:
-            name = hashlib.file_digest(f, "sha256").hexdigest() + ".wav"
-        recorded.replace(recorded.with_name(name))
-        self.docs.add(f"녹음 {dt.datetime.now():%Y-%m-%d %H%M%S}.wav", str(recorded.with_name(name)), "audio")
+        """데이터 폴더 안에 녹음한 파일을 등록한다. 사본을 만든 뒤에 녹음 파일을 지운다."""
+        self.docs.add(f"녹음 {dt.datetime.now():%Y-%m-%d %H%M%S}.wav", recorded.name, "audio")
         self.changed.emit()
         self._next()
 
@@ -210,13 +222,21 @@ class Library(QObject):
         if document is None or (self.current and self.current["id"] == document_id):
             return
         self.docs.delete(document_id)
-        if document["stored"]:
-            try:
-                (paths.originals_dir() / document["stored"]).unlink(missing_ok=True)
-            except OSError as exc:
-                applog.log_exception(exc)
-                self.message.emit("목록에서는 지웠지만 데이터 폴더의 사본은 지우지 못했습니다.")
+        if not self._drop(document["stored"], document["origin"]):
+            self.message.emit("목록에서는 지웠지만 데이터 폴더의 사본은 지우지 못했습니다.")
         self.changed.emit()
+
+    def _drop(self, stored: str, origin: str) -> bool:
+        """사본 폴더에서 더 쓰지 않는 파일을 지운다. 사용자의 파일은 건드리지 않는다."""
+        ok = True
+        for path in (paths.original(stored) if stored else None, paths.inside(origin)):
+            if path and not self.docs.uses(path.name):
+                try:
+                    path.unlink(missing_ok=True)
+                except OSError as exc:
+                    applog.log_exception(exc)
+                    ok = False
+        return ok
 
     # ---- 처리 ---------------------------------------------------------
     def resume_later(self) -> None:
@@ -261,7 +281,13 @@ class Library(QObject):
     def _stored(self, number: int, sha: str, stored: str, size: int) -> None:
         if self.closed:
             return
-        if other := self.docs.set_stored(number, sha, stored, size):
+        origin = (self.docs.get(number) or {}).get("origin", "")
+        other = self.docs.set_stored(number, sha, stored, size)
+        if other or (own := paths.inside(origin)) and own.name != stored:
+            if not other:
+                self.docs.set_origin(number, stored)
+            self._drop(stored, origin)
+        if other:
             self.message.emit(f"이미 등록한 자료와 내용이 같아 건너뛰었습니다: {other['name']}")
             self.current = None
             self.changed.emit()

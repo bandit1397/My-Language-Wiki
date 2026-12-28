@@ -75,7 +75,7 @@ class SettingsPage(QWidget):
         data.addRow("저장 위치", folder)
         if paths.looks_cloud_synced(paths.data_dir()):
             data.addRow("주의", label("클라우드 동기화 폴더로 보입니다. 자료가 외부로 복사될 수 있으니 다른 위치를 사용하세요."))
-        data.addRow("", label("단어장과 저장한 글은 이 컴퓨터에 암호화되지 않은 상태로 저장됩니다. 암호화는 9단계에서 추가됩니다.", "muted"))
+        data.addRow("", label("암호 걸기, 자동 잠금, 백업은 [보안 및 백업] 메뉴에 있습니다.", "muted"))
         data.addRow("", self._row(button("폴더 열기", self._open_folder),
                                   button("검색 기록 지우기", self._clear_history)))
 

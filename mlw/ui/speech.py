@@ -7,7 +7,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QObject, QRunnable, QThreadPool, QTimer, Signal
 
-from ..core import applog, hardware
+from ..core import applog, hardware, sealed
 from ..core.lowmemory import LowMemory
 from ..speech import decode, recognize, sound, voice
 from ..wiki import semantic
@@ -133,7 +133,8 @@ class Speaker(QObject):
                 path, start, end = item.clip
                 if self.clip is None or self.clip[0] != path:
                     self.clip = None
-                    self.clip = path, decode.read(Path(path))
+                    with sealed.opened(Path(path)) as readable:
+                        self.clip = path, decode.read(readable)
                 rate, guessed = decode.RATE, []
                 audio = self.clip[1][int(start * rate):int(end * rate)]
             else:

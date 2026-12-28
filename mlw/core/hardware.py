@@ -116,3 +116,11 @@ def idle_seconds() -> float:
     if not ctypes.windll.user32.GetLastInputInfo(ctypes.byref(info)):
         return 0.0
     return ((ctypes.windll.kernel32.GetTickCount() - info.time) & 0xFFFFFFFF) / 1000
+
+
+def network_connected() -> bool | None:
+    """Windows 가 네트워크에 연결되어 있다고 보는지. 아무것도 보내지 않는다. 알 수 없으면 None."""
+    try:
+        return bool(ctypes.WinDLL("wininet").InternetGetConnectedState(ctypes.byref(ctypes.c_ulong()), 0))
+    except (OSError, AttributeError):
+        return None

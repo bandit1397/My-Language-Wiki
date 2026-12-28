@@ -6,6 +6,7 @@ import datetime as dt
 import json
 import sqlite3
 
+from ..core import paths
 from ..ingest.digest import search_key, search_query
 
 WAITING, WORKING, DONE, ERROR = "waiting", "working", "done", "error"
@@ -55,6 +56,11 @@ class Documents:
         return self.conn.execute("SELECT 1 FROM documents WHERE origin=? AND status IN (?,?)",
                                  (origin, WAITING, WORKING)).fetchone() is not None
 
+    def uses(self, name: str) -> bool:
+        """사본 폴더의 이 파일을 쓰는 자료가 있는지."""
+        return self.conn.execute("SELECT 1 FROM documents WHERE stored=? OR origin IN (?,?)",
+                                 (name, name, str(paths.original(name)))).fetchone() is not None
+
     def set_stored(self, document_id: int, sha256: str, stored: str, size: int) -> dict | None:
         """사본을 만든 뒤 기록한다. 같은 내용의 자료가 이미 있으면 그 자료를 돌려주고 새 항목은 없앤다."""
         with self.conn:
@@ -65,6 +71,10 @@ class Documents:
             self.conn.execute("UPDATE documents SET sha256=?, stored=?, size=? WHERE id=?",
                               (sha256, stored, size, document_id))
         return None
+
+    def set_origin(self, document_id: int, origin: str) -> None:
+        with self.conn:
+            self.conn.execute("UPDATE documents SET origin=? WHERE id=?", (origin, document_id))
 
     def set_status(self, document_id: int, status: str, error: str = "") -> None:
         with self.conn:

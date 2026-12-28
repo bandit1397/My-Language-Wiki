@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import sqlite3
 
+from .engine import ERRORS
+
 MIGRATIONS: list[str] = [
     # 1: 1단계 기본 구조
     """
@@ -390,6 +392,15 @@ MIGRATIONS: list[str] = [
         PRIMARY KEY (day, activity)
     ) WITHOUT ROWID;
     """,
+    # 9: 보안 기록. 자료의 제목이나 내용은 적지 않는다
+    """
+    CREATE TABLE audit_logs (
+        id INTEGER PRIMARY KEY,
+        event TEXT NOT NULL,
+        detail TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL
+    );
+    """,
 ]
 
 
@@ -404,7 +415,7 @@ def migrate(conn: sqlite3.Connection) -> None:
     for number in range(version, len(MIGRATIONS)):
         try:
             conn.executescript(f"BEGIN;\n{MIGRATIONS[number]}\nPRAGMA user_version = {number + 1};\nCOMMIT;")
-        except sqlite3.Error:
+        except ERRORS:
             if conn.in_transaction:
                 conn.rollback()
             raise

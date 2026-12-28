@@ -4,10 +4,9 @@ from __future__ import annotations
 
 import datetime as dt
 import json
-import sqlite3
 from pathlib import Path
 
-from . import schema
+from . import engine, schema
 from .documents import Documents
 from .review import Reviews
 from .study import Study
@@ -21,9 +20,8 @@ def _now() -> str:
 
 
 class Database:
-    def __init__(self, path: Path | str):
-        self.conn = sqlite3.connect(path)
-        self.conn.row_factory = sqlite3.Row
+    def __init__(self, path: Path | str, key: bytes | None = None):
+        self.conn = engine.connect(path, key)
         self.conn.execute("PRAGMA foreign_keys = ON")
         try:
             schema.migrate(self.conn)
@@ -37,6 +35,16 @@ class Database:
 
     def close(self) -> None:
         self.conn.close()
+
+    # ---- 보안 기록 ----------------------------------------------------
+    def log(self, event: str, detail: str = "") -> None:
+        """언제 무엇을 했는지만 남긴다. 제목, 파일 이름, 암호는 적지 않는다."""
+        with self.conn:
+            self.conn.execute("INSERT INTO audit_logs(event,detail,created_at) VALUES (?,?,?)", (event, detail, _now()))
+            self.conn.execute("DELETE FROM audit_logs WHERE id <= (SELECT MAX(id) FROM audit_logs) - 1000")
+
+    def audit(self, limit: int = 20) -> list[dict]:
+        return [dict(r) for r in self.conn.execute("SELECT * FROM audit_logs ORDER BY id DESC LIMIT ?", (limit,))]
 
     def counts(self) -> dict[str, int]:
         return {name: self.conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]

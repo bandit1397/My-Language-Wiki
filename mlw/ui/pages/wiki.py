@@ -547,6 +547,7 @@ class WikiPage(QWidget):
             self.message.emit("폴더에 쓸 수 없습니다. 다른 폴더를 골라 주세요.")
             return
         self.db.set_setting("wiki_folder", str(target))
+        self.db.log("export", f"Wiki 문서 {r.written}개")
         text = f"{r.written}개를 저장했습니다."
         if r.skipped:
             text += f" 밖에서 고친 파일 {len(r.skipped)}개는 덮어쓰지 않았습니다. [폴더에서 가져오기]로 확인하세요."

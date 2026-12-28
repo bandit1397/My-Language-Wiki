@@ -5,7 +5,11 @@ mlw/
   app.py            시작, 오류 처리, --self-test
   core/             화면과 무관한 기능
     netguard.py     외부 네트워크 차단
-    paths.py        사용자 데이터 위치
+    paths.py        사용자 데이터 위치, 읽어도 되는 폴더
+    vault.py        암호와 열쇠 (Argon2id, 열쇠 감싸기, 복구 코드)
+    sealed.py       파일 암호화(AES-256-GCM), 임시 파일
+    protect.py      저장소 전체를 암호화하거나 풀기. 중간에 꺼지면 이어서 한다
+    backup.py       암호화한 백업과 복원
     search.py       통합 검색
     japanese.py     일본어 활용표와 활용형의 원형 찾기
     english.py      영어 규칙 변화형의 원형 찾기
@@ -45,6 +49,7 @@ mlw/
     semantic.py     의미 검색 모델 (multilingual-e5-small, CPU)
     folder.py       Obsidian 폴더 내보내기와 가져오기
   db/
+    engine.py       DB 연결. 암호화했으면 SQLCipher, 아니면 sqlite3
     schema.py       개인 자료의 마이그레이션
     database.py     개인 자료 읽기·쓰기
     documents.py    등록한 자료, 전문 검색, 감시 폴더 기록
@@ -56,6 +61,7 @@ mlw/
   ui/               PySide6 화면 (pages/ 에 메뉴별 화면)
     library.py      등록 대기열, 폴더 감시
     charts.py       막대그래프
+    lock.py         암호 창, 잠금 화면, 진행 창
     ai.py           로컬 AI 작업을 하나씩 실행
     speech.py       재생 순서, 음성 만들기와 인식을 작업 스레드에서 실행
     sources.py      듣기·말하기에 쓸 글 고르기
@@ -169,3 +175,17 @@ Ollama 확인과 AI 해석도 각각 별도 스레드에서 하고 Qt 신호로 
 - AI는 해석, 직역, 짧은 해설, 예문만 만든다. 원문에 없는 표현을 설명한 항목은 버린다.
 - AI 결과(`kind='ai'`)와 사용자가 쓴 해석(`kind='user'`)은 따로 저장한다. 고쳐도 AI의 원래 답이 남는다.
 - 모델을 올리기 전에 `모델 크기 + 1.4GB`가 비어 있는지 확인한다. 이 확인을 없애지 않는다. CPU로만 실행하고 코어 하나를 남긴다.
+
+## 암호화
+
+```
+암호 ──Argon2id──┐
+                 ├─> 감싼 열쇠(security.json) ──> 무작위 열쇠 ──HKDF──> DB 열쇠, 파일마다의 열쇠, 이름 열쇠, 백업 열쇠
+복구 코드 ─Argon2id┘
+```
+
+- 자료는 무작위 열쇠로 잠근다. 암호는 그 열쇠를 여는 데만 쓰므로 암호를 바꿀 때 자료를 다시 암호화하지 않는다.
+- 자료 전체를 바꾸는 일(암호 걸기, 풀기, 복원)은 창과 DB를 닫고 `app.py`가 한다. 끝나면 창을 새로 만든다.
+- 암호화는 새 파일을 만들고, 다시 풀어 원본과 비교하고, DB에 새 이름을 적은 뒤에 옛 파일을 지운다. 어느 순간에 꺼져도 열 수 있고 다음에 켤 때 이어서 한다.
+- 복원은 백업을 `restore-new`에 풀어 확인한 뒤 폴더째 바꾼다. 전의 자료는 `복원 전 자료 …` 폴더에 남긴다.
+- 경로가 필요한 읽기 도구(PDF, Media Foundation 등)에는 `sealed.opened`가 잠깐 푼 파일을 주고 바로 지운다.

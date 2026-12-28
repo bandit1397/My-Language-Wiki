@@ -1,16 +1,17 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, QTimer, Signal
-from PySide6.QtGui import QColor, QKeySequence, QShortcut
-from PySide6.QtWidgets import (QApplication, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
+from PySide6.QtGui import QKeySequence, QShortcut
+from PySide6.QtWidgets import (QApplication, QDialog, QHBoxLayout, QLabel, QLineEdit, QListWidget,
                                QMainWindow, QSplitter, QStackedWidget, QTextBrowser, QVBoxLayout, QWidget)
 
-from ..core import hardware, ollama
+from ..core import backup, hardware, ollama, vault
 from . import theme
 from .ai import AiRunner
-from .common import button, label, language_combo
+from .common import button, language_combo
 from .finder import Finder
 from .library import Library
+from .lock import UnlockDialog, offer_new_password
 from .speech import Speaker
 from .pages.dictionary import DictionaryPage
 from .pages.documents import DocumentsPage
@@ -19,10 +20,10 @@ from .pages.graph import GraphPage
 from .pages.hanja import HanjaPage
 from .pages.home import HomePage
 from .pages.listening import ListeningPage
-from .pages.planned import PlannedPage
 from .pages.reading import ReadingPage
 from .pages.sentence import SentencePage
 from .pages.review import ReviewPage
+from .pages.security import SecurityPage
 from .pages.settings import SettingsPage
 from .pages.speaking import SpeakingPage
 from .pages.stats import StatsPage
@@ -31,26 +32,25 @@ from .pages.vocabulary import VocabularyPage
 from .pages.wiki import WikiPage
 from .pages.writing import WritingPage
 
-# (이름, 구현 단계, 예정 내용). 단계가 0이면 사용할 수 있는 메뉴
 MENU = [
-    ("홈", 0, ""),
-    ("통합사전", 0, ""),
-    ("문장 분석", 0, ""),
-    ("문법 백과사전", 0, ""),
-    ("한자사전", 0, ""),
-    ("독해 학습", 0, ""),
-    ("듣기 학습", 0, ""),
-    ("말하기 학습", 0, ""),
-    ("작문 첨삭", 0, ""),
-    ("개인 단어장", 0, ""),
-    ("복습 및 시험", 0, ""),
-    ("AI 개인 선생님", 0, ""),
-    ("나의 지식 Wiki", 0, ""),
-    ("자료 등록", 0, ""),
-    ("지식 그래프", 0, ""),
-    ("학습 통계", 0, ""),
-    ("환경설정", 0, ""),
-    ("보안 및 백업", 9, "자동 잠금, 암호화 저장, 암호화 백업과 복구"),
+    "홈",
+    "통합사전",
+    "문장 분석",
+    "문법 백과사전",
+    "한자사전",
+    "독해 학습",
+    "듣기 학습",
+    "말하기 학습",
+    "작문 첨삭",
+    "개인 단어장",
+    "복습 및 시험",
+    "AI 개인 선생님",
+    "나의 지식 Wiki",
+    "자료 등록",
+    "지식 그래프",
+    "학습 통계",
+    "환경설정",
+    "보안 및 백업",
 ]
 
 TICK, AWAY = 15, 120  # 초. 공부 시간을 재는 간격, 이만큼 입력이 없으면 자리를 비운 것으로 본다
@@ -71,9 +71,13 @@ class _StatusTask(QRunnable):
 
 
 class MainWindow(QMainWindow):
+    closed = Signal()
+
     def __init__(self, db, dictionary, notice: str = ""):
         super().__init__()
         self.db, self.words, self.notice = db, dictionary, notice
+        self.after: tuple[str, object] | None = None  # 창과 DB 를 닫은 뒤에 할 일 (app.py 가 한다)
+        self.lock_dialog: UnlockDialog | None = None
         self.display = theme.Display.from_settings(db.settings())
         self.setWindowTitle("My Language Wiki")
         self.setMinimumSize(900, 600)
@@ -82,7 +86,7 @@ class MainWindow(QMainWindow):
         self._build()
         self._shortcuts()
         theme.apply(QApplication.instance(), self.display)
-        self._paint_menu()
+        self._name_theme_button()
 
         self.pool = QThreadPool(self)
         self.pool.setMaxThreadCount(1)
@@ -94,6 +98,9 @@ class MainWindow(QMainWindow):
         self.clock = QTimer(self)
         self.clock.timeout.connect(self._count_time)
         self.clock.start(TICK * 1000)
+        self.guard = QTimer(self)
+        self.guard.timeout.connect(self._auto_lock)
+        self.guard.start(5000)
         self.check_ai()
         self.go("홈")
         self.library.resume_later()
@@ -136,11 +143,7 @@ class MainWindow(QMainWindow):
         self.menu = QListWidget()
         self.menu.setObjectName("sidebar")
         self.menu.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        for name, stage, _ in MENU:
-            item = QListWidgetItem(name)
-            if stage:
-                item.setToolTip(f"{stage}단계에서 개발 예정")
-            self.menu.addItem(item)
+        self.menu.addItems(MENU)
         self.menu.currentRowChanged.connect(self._page_changed)
 
         self.home = HomePage(self.db, self.words, self.notice)
@@ -164,14 +167,15 @@ class MainWindow(QMainWindow):
         self.review = ReviewPage(self.db, self.words, self.display)
         self.stats = StatsPage(self.db, self.ai, self.display)
         self.settings = SettingsPage(self.db, self.words, self.display)
+        self.security = SecurityPage(self.db, self.display)
         ready = {"홈": self.home, "통합사전": self.dictionary, "한자사전": self.hanja, "문장 분석": self.sentence,
                  "자료 등록": self.documents, "나의 지식 Wiki": self.wiki, "지식 그래프": self.graph,
                  "문법 백과사전": self.grammar, "독해 학습": self.reading, "듣기 학습": self.listening, "말하기 학습": self.speaking,
                  "AI 개인 선생님": self.teacher, "작문 첨삭": self.writing,
-                 "개인 단어장": self.vocabulary, "복습 및 시험": self.review, "학습 통계": self.stats, "환경설정": self.settings}
+                 "개인 단어장": self.vocabulary, "복습 및 시험": self.review, "학습 통계": self.stats, "환경설정": self.settings, "보안 및 백업": self.security}
         self.stack = QStackedWidget()
-        for name, stage, plan in MENU:
-            self.stack.addWidget(PlannedPage(name, stage, plan) if stage else ready[name])
+        for name in MENU:
+            self.stack.addWidget(ready[name])
 
         self.side = QTextBrowser()
         self.side.setObjectName("side")
@@ -211,8 +215,10 @@ class MainWindow(QMainWindow):
         self.speaker.message.connect(lambda text: self.statusBar().showMessage(text, 8000))
         self.settings.changed.connect(self.change_setting)
         self.settings.check_ai.connect(self.check_ai)
+        self.security.lock_requested.connect(self.lock)
+        self.security.close_requested.connect(self.close_for)
         for page in (self.dictionary, self.sentence, self.documents, self.wiki, self.grammar, self.reading, self.teacher,
-                     self.writing, self.vocabulary, self.settings, self.listening, self.speaking, self.review, self.stats):
+                     self.writing, self.vocabulary, self.settings, self.listening, self.speaking, self.review, self.stats, self.security):
             page.message.connect(lambda text: self.statusBar().showMessage(text, 5000))
 
         self.split = QSplitter(Qt.Orientation.Horizontal)
@@ -240,14 +246,14 @@ class MainWindow(QMainWindow):
             ("Ctrl+S", self._save), ("Ctrl+Return", self._analyze), ("Ctrl+Enter", self._analyze), ("Ctrl+1", lambda: self.go("홈")), ("Ctrl+2", lambda: self.go("통합사전")),
             ("Ctrl+3", lambda: self.go("문장 분석")), ("Ctrl+4", lambda: self.go("개인 단어장")), ("Ctrl+5", lambda: self.go("한자사전")),
             ("Ctrl+6", lambda: self.go("자료 등록")), ("Ctrl+7", lambda: self.go("나의 지식 Wiki")), ("Ctrl+8", lambda: self.go("지식 그래프")),
-            ("Ctrl+,", lambda: self.go("환경설정")), ("F11", self._fullscreen),
+            ("Ctrl+L", self.lock), ("Ctrl+,", lambda: self.go("환경설정")), ("F11", self._fullscreen),
             ("Ctrl+=", lambda: self._zoom(1)), ("Ctrl++", lambda: self._zoom(1)), ("Ctrl+-", lambda: self._zoom(-1)),
         ):
             QShortcut(QKeySequence(keys), self, action)
 
     # ---- 동작 ---------------------------------------------------------
     def go(self, name: str) -> None:
-        self.menu.setCurrentRow(next(i for i, m in enumerate(MENU) if m[0] == name))
+        self.menu.setCurrentRow(next(i for i, m in enumerate(MENU) if m == name))
 
     def _page_changed(self, row: int) -> None:
         self.speaker.stop()
@@ -379,23 +385,66 @@ class MainWindow(QMainWindow):
         # 화면들이 같은 Display 객체를 공유하므로 내용만 바꾼다
         self.display.__dict__.update(theme.Display.from_settings(self.db.settings()).__dict__)
         theme.apply(QApplication.instance(), self.display)
-        self._paint_menu()
+        self._name_theme_button()
         self.settings.sync()
         self.stack.currentWidget().refresh()
 
-    def _paint_menu(self) -> None:
-        muted = QColor(self.display.colors.muted)
-        for i, (_, stage, _) in enumerate(MENU):
-            if stage:
-                self.menu.item(i).setForeground(muted)
+    def _name_theme_button(self) -> None:
         self.theme_button.setText("밝은 모드" if self.display.dark else "다크 모드")
 
     def _count_time(self) -> None:
         """공부한 시간을 센다. 자리를 비운 시간은 넣지 않는다."""
-        name = MENU[self.stack.currentIndex()][0]
+        name = MENU[self.stack.currentIndex()]
         listening = self.speaker.active or self.speaker.recorder.stream is not None
         if name not in NOT_STUDY and (listening or self.isActiveWindow() and hardware.idle_seconds() < AWAY):
             self.db.reviews.add_time(name, TICK)
+
+    # ---- 잠금 ---------------------------------------------------------
+    def _auto_lock(self) -> None:
+        minutes = theme.clamp(self.db.settings().get("lock_minutes"), 0, 240, 10)
+        listening = self.speaker.active and not self.speaker.loop
+        if minutes and vault.current and not listening and hardware.idle_seconds() >= minutes * 60:
+            self.lock()
+
+    def lock(self) -> None:
+        """화면을 가리고 암호를 묻는다. 자료 처리와 녹음은 계속된다. 열쇠는 메모리에 남는다. (SECURITY.md)"""
+        if self.lock_dialog:
+            return
+        if vault.current is None:
+            self.statusBar().showMessage("먼저 [보안 및 백업]에서 암호를 거세요.", 8000)
+            return
+        self.speaker.stop()
+        if self.speaking.recording:
+            self.speaking.finish()
+        for w in QApplication.topLevelWidgets():
+            if isinstance(w, QDialog) and w.isVisible():
+                w.reject()  # 열려 있던 물음은 취소한 것으로 한다
+        self.lock_dialog = UnlockDialog(lambda text: vault.Vault.unlock(vault.current.data(), text), locked=True)
+        self.lock_dialog.accepted.connect(self._unlocked)
+        self.hide()
+        self.lock_dialog.show()
+        self.db.log("lock")
+
+    def _unlocked(self) -> None:
+        dialog, self.lock_dialog = self.lock_dialog, None
+        self.show()
+        self.activateWindow()
+        self.db.log("unlock")
+        if dialog.failures:
+            self.db.log("failed", f"{dialog.failures}번")
+        vault.current.used = dialog.value.used
+        dialog.deleteLater()
+        if offer_new_password(self):
+            self.db.log("password")
+        self.stack.currentWidget().refresh()
+
+    def close_for(self, name: str, value) -> None:
+        """자료 전체를 바꾸는 일은 창과 DB 를 닫고 한다."""
+        self.after = (name, value)
+        if not self.close():
+            self.after = None
+            backup.discard()
+            self.statusBar().showMessage("하지 않았습니다. 자료는 그대로입니다.", 8000)
 
     # ---- 로컬 AI 상태 (화면이 멈추지 않도록 별도 스레드에서 확인) ----
     def check_ai(self) -> None:
@@ -415,9 +464,11 @@ class MainWindow(QMainWindow):
             return
         self.timer.stop()
         self.clock.stop()
+        self.guard.stop()
+        self.security.shutdown()
         self.review.shutdown()
         self.pool.waitForDone(3000)
-        self.documents.finish_recording()
+        self.documents.shutdown()
         self.speaker.shutdown()
         self.library.shutdown()
         self.reading.shutdown()
@@ -425,3 +476,4 @@ class MainWindow(QMainWindow):
         self.finder.shutdown()
         self.sentence.shutdown()
         super().closeEvent(event)
+        self.closed.emit()

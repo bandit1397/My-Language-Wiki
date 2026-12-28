@@ -42,6 +42,25 @@ def originals_dir() -> Path:
     return data_dir() / "documents"
 
 
+def original(stored: str) -> Path:
+    """사본의 경로. 자료에 이상한 이름이 들어 있어도 사본 폴더 밖을 가리키지 않게 한다."""
+    return originals_dir() / (Path(stored).name or "-")
+
+
+def inside(origin: str) -> Path | None:
+    """프로그램이 직접 만든 원본(붙여 넣은 글, 녹음)이면 그 경로. 사용자의 파일이면 None."""
+    path = Path(origin)
+    return original(origin) if path.name and (str(path) == path.name or path.parent == originals_dir()) else None
+
+
+def too_wide(folder: Path) -> bool:
+    """통째로 읽어서는 안 되는 폴더: 드라이브 전체, Windows, 프로그램 폴더, 이 프로그램의 자료 폴더."""
+    folder, data = folder.resolve(), data_dir().resolve()
+    system = [Path(os.environ[k]).resolve() for k in ("SystemRoot", "ProgramFiles", "ProgramFiles(x86)", "ProgramData") if os.environ.get(k)]
+    return (folder == Path(folder.anchor) or data.is_relative_to(folder) or folder.is_relative_to(data)
+            or any(folder.is_relative_to(x) or x.is_relative_to(folder) for x in system))
+
+
 def log_path() -> Path:
     return data_dir() / "logs" / "app.log"
 

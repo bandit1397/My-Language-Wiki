@@ -10,13 +10,14 @@ from PySide6.QtWidgets import (QApplication, QComboBox, QFileDialog, QHBoxLayout
                                QListWidgetItem, QPlainTextEdit, QProgressBar, QSplitter, QTabWidget, QTextBrowser,
                                QVBoxLayout, QWidget)
 
-from ...core import paths, textutil
+from ...core import paths, sealed, textutil, vault
 from ...db import documents as d
 from ...ingest.digest import markdown
 from ...ingest.extract import KIND_NAMES, KINDS, clock
 from ...speech.decode import MAX_SECONDS
 from ...speech.sound import SoundError
 from ..common import button, confirm, label
+from ..lock import Job
 from ..theme import FONTS, Display, span
 from .sentence import NAMES
 
@@ -39,7 +40,7 @@ def digest_html(document: dict, display: Display) -> str:
     if g:
         facts += [f"{g['sentences']:,}문장", f"{g['characters']:,}자",
                   ", ".join(f"{NAMES.get(k, k)} {v}문장" for k, v in g["languages"].items())]
-    out.append(f"<p>{muted(' · '.join(filter(None, facts)))}<br>{muted('원래 위치: ' + document['origin'])}</p>")
+    out.append(f"<p>{muted(' · '.join(filter(None, facts)))}<br>{muted('프로그램 안에서 만든 자료' if paths.inside(document['origin']) else '원래 위치: ' + document['origin'])}</p>")
     if not g:
         return "".join(out)
     if g["difficulty"]:
@@ -73,6 +74,7 @@ class DocumentsPage(QWidget):
     def __init__(self, db, library, speaker, display: Display):
         super().__init__()
         self.db, self.docs, self.library, self.display = db, db.documents, library, display
+        self.job: Job | None = None
         self.document: dict | None = None
         self.parts: list[dict] = []
         self.recorder = speaker.recorder
@@ -246,6 +248,11 @@ class DocumentsPage(QWidget):
             self.library.add_recording(path)
             self.message.emit("녹음을 등록했습니다. 글로 바꾸는 데 시간이 걸립니다.")
 
+    def shutdown(self) -> None:
+        self.finish_recording()
+        if self.job:
+            self.job.wait()
+
     def dragEnterEvent(self, event) -> None:
         if any(u.isLocalFile() for u in event.mimeData().urls()):
             event.acceptProposedAction()
@@ -259,7 +266,10 @@ class DocumentsPage(QWidget):
             if confirm(self, "폴더 감시", f"지금 감시하는 폴더:\n{current}\n\n감시를 그만둘까요? 등록한 자료는 그대로 남습니다.", "그만두기"):
                 self.library.set_folder("")
         elif folder := QFileDialog.getExistingDirectory(self, "새 파일을 자동으로 등록할 폴더"):
-            self.library.set_folder(str(Path(folder)))
+            if paths.too_wide(Path(folder)):
+                self.message.emit("드라이브 전체나 Windows, 프로그램 폴더, 이 프로그램의 자료가 든 폴더는 감시할 수 없습니다. 자료만 모아 둔 폴더를 골라 주세요.")
+            else:
+                self.library.set_folder(str(Path(folder)))
 
     # ---- 목록 ---------------------------------------------------------
     def refresh(self) -> None:
@@ -383,7 +393,8 @@ class DocumentsPage(QWidget):
         self.analyze_button.setEnabled(part is not None and bool(self.body.toPlainText().strip()))
         self.retry_button.setVisible(bool(document and document["status"] == d.ERROR and document["kind"]))
         self.export_button.setEnabled(bool(document and document["status"] == d.DONE))
-        self.folder_button.setEnabled(bool(document and document["stored"]))
+        self.folder_button.setText("원본 꺼내기" if vault.current else "원본 사본 위치")
+        self.folder_button.setEnabled(bool(document and document["stored"]) and self.job is None)
         self.delete_button.setEnabled(document is not None and not busy)
 
     def save_part(self) -> None:
@@ -425,12 +436,40 @@ class DocumentsPage(QWidget):
         try:
             target.write_text(markdown(Path(self.document["name"]).stem, self.document, self.docs.parts(self.document["id"])),
                               encoding="utf-8", newline="\n")
+            self.db.log("export", "자료 1개")
             self.message.emit("Markdown 파일을 저장했습니다.")
         except OSError:
             self.message.emit("파일을 저장할 수 없습니다. 다른 위치를 골라 주세요.")
 
     def open_originals(self) -> None:
+        if vault.current:
+            self.take_out()
+            return
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(paths.originals_dir())))
+
+    def take_out(self) -> None:
+        """잠긴 사본을 풀어 사용자가 고른 곳에 저장한다."""
+        if not confirm(self, "원본 꺼내기", "원본을 암호화하지 않은 파일로 저장합니다.\n이 파일을 볼 수 있는 사람은 내용을 읽을 수 있습니다.", "저장할 곳 고르기"):
+            return
+        source = paths.original(self.document["stored"])
+        target = QFileDialog.getSaveFileName(self, "원본 꺼내기", self.document["name"])[0]
+        if not target:
+            return
+
+        def work(_progress) -> None:
+            with sealed.reading(source) as f:
+                sealed.write_from(f.read, Path(target))
+        self.job = Job(work, self)
+        self.job.done.connect(self._taken_out)
+        self.job.start()
+        self._update_buttons()
+
+    def _taken_out(self, _value, error: str) -> None:
+        self.job = None
+        self._update_buttons()
+        if not error:
+            self.db.log("export", "원본 1개")
+        self.message.emit(error or "원본을 저장했습니다. 이 파일은 암호로 보호되지 않습니다.")
 
     def delete(self) -> None:
         if self.document and confirm(self, "자료 삭제", "이 자료를 목록에서 지울까요?\n꺼낸 글, 고친 글과 프로그램이 만든 사본이 지워집니다.\n"

@@ -28,8 +28,11 @@
 | Whisper small (OpenAI) | MIT | 음성 인식. Systran의 CTranslate2 변환본을 받아 8비트로 바꿨다 |
 | CTranslate2 | MIT | 음성 인식 실행. NVIDIA용 DLL은 배포본에서 뺀다. 함께 들어 있는 Intel OpenMP DLL의 조건은 공개 배포 전에 확인 |
 | sounddevice, PortAudio | MIT | 녹음과 재생. Steinberg ASIO가 든 DLL은 배포본에서 뺀다 |
-| cffi, pycparser | MIT-0, BSD-3-Clause | sounddevice가 사용 |
+| cffi, pycparser | MIT-0, BSD-3-Clause | sounddevice와 cryptography가 사용 |
 | py-fsrs (Open Spaced Repetition) | MIT | 복습 시기 계산 |
+| cryptography (OpenSSL 포함) | Apache-2.0 또는 BSD-3-Clause, OpenSSL은 Apache-2.0 | 파일과 백업의 암호화, 암호 해시(Argon2id) |
+| sqlcipher3 | zlib/libpng | 암호화한 DB 열기 |
+| SQLCipher Community (Zetetic) | BSD-3-Clause | sqlcipher3 안에 들어 있다. 저작권 고지를 함께 배포해야 한다: Copyright (c) Zetetic LLC. OpenSSL(Apache-2.0)도 들어 있다 |
 | typing-extensions | PSF-2.0 | py-fsrs 등이 사용 |
 | Pillow | MIT-CMU | 그림 읽기 |
 | pyclipper / Shapely (GEOS) | MIT / BSD (GEOS는 LGPL-2.1) | RapidOCR이 사용. 폴더 방식이라 DLL을 교체할 수 있다 |

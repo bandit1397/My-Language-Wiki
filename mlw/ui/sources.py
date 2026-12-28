@@ -95,7 +95,7 @@ class SourceList(QWidget):
         elif kind == "text" and (t := next((x for x in self.db.saved_texts() if x["id"] == int(number)), None)):
             self._use(Source(key, "저장한 글", [Line(s, "", t["language"]) for s in textutil.split_sentences(t["original"])]))
         elif kind == "document" and (x := self.db.documents.get(int(number))):
-            path = str(paths.originals_dir() / x["stored"])
+            path = str(paths.original(x["stored"]))
             self._use(Source(key, x["name"], [Line(text, "", textutil.detect_language(text) or "ko", (path, a, b))
                                               for a, b, text in self.db.documents.segments(x["id"])]))
 
