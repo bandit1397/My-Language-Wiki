@@ -60,7 +60,7 @@ def test_explains_and_drops_points_not_in_sentence(server):
     assert result.translation == GOOD["translation"] and result.model == "m:1b"
     assert result.points == [("put off", "미루다.")]
     sent = server["requests"][0]
-    assert sent["options"]["num_ctx"] == 2048 and sent["options"]["num_gpu"] == 0
+    assert sent["options"]["num_ctx"] == 3072 and sent["options"]["num_gpu"] == 0
     assert SENTENCE in sent["messages"][1]["content"] and "미루다" in sent["messages"][1]["content"]
 
 

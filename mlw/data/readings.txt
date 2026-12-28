@@ -1,0 +1,192 @@
+@zh-1|zh|HSK 3~4급 목표|환경|小王的旧自行车
+문|小王的家离公司只有五公里。|샤오왕의 집은 회사에서 겨우 5킬로미터 떨어져 있다.
+문|以前他每天开车上班，路上常常堵车。|예전에 그는 매일 차로 출근했는데 길이 자주 막혔다.
+문|有一天，他在家里找到了一辆旧自行车。|어느 날 그는 집에서 낡은 자전거 한 대를 찾아냈다.
+문|他把自行车修好以后，决定骑车去公司。|그는 자전거를 고친 뒤 자전거를 타고 회사에 가기로 결정했다.
+문|第一天，他累得腿都疼了。|첫날 그는 다리가 아플 정도로 지쳤다.
+문|但是一个月以后，他觉得身体越来越好。|하지만 한 달 뒤 그는 몸이 점점 좋아진다고 느꼈다.
+문|骑车不但不堵车，而且能省很多钱。|자전거를 타면 길이 막히지 않을 뿐만 아니라 돈도 많이 아낄 수 있다.
+문|他的同事们听说以后，也对骑车感兴趣了。|동료들도 그 이야기를 듣고 자전거 타기에 관심이 생겼다.
+문|现在，他们公司已经有十个人骑车上班。|지금 그들의 회사에는 벌써 열 명이 자전거로 출근한다.
+문|小王说，保护环境可以从小事开始。|샤오왕은 환경 보호는 작은 일부터 시작할 수 있다고 말한다.
+문제|小王以前怎么上班？|开车|骑自行车|坐地铁|走路|2|2번 문장에 예전에는 매일 차로 출근했다고 나온다.|자전거는 나중에 타기 시작했고, 지하철과 걷기는 글에 나오지 않는다.
+문제|小王的自行车是从哪儿来的？|在家里找到的|在商店买的|同事送的|向公司借的|3|3번 문장에서 집에서 낡은 자전거를 찾아냈다고 했다.|사거나 받거나 빌렸다는 내용은 없다.
+문제|第一天骑车以后，小王觉得怎么样？|腿很疼|很轻松|很生气|很无聊|5|5번 문장의 累得腿都疼了는 다리가 아플 만큼 지쳤다는 뜻이다.|편했다, 화났다, 지루했다는 말은 없다.
+문제|关于骑车的好处，文章提到了什么？|可以省钱|可以认识邻居|可以早下班|可以多睡觉|7|7번 문장에 돈을 많이 아낄 수 있다고 나온다.|이웃, 이른 퇴근, 잠에 관한 내용은 없다.
+문제|小王最后想说明什么？|保护环境可以从小事做起|开车比骑车更方便|公司应该买自行车|旧东西都应该卖掉|10|10번 문장이 글의 중심 생각이다.|차가 더 편하다거나 회사가 자전거를 사야 한다는 주장은 없고, 낡은 자전거는 팔지 않고 고쳐 썼다.
+@zh-2|zh|HSK 3~4급 목표|직장생활|第一次开会
+문|李明上个月开始在一家贸易公司工作。|리밍은 지난달부터 한 무역 회사에서 일하기 시작했다.
+문|今天早上，经理让他在会议上介绍一个新产品。|오늘 아침 부장은 그에게 회의에서 신제품을 소개하라고 했다.
+문|这是他第一次在这么多人面前说话，所以非常紧张。|이렇게 많은 사람 앞에서 말하는 것은 처음이라 그는 매우 긴장했다.
+문|会议开始以前，他把要说的话写在了纸上。|회의가 시작되기 전에 그는 할 말을 종이에 적었다.
+문|可是走进会议室以后，他发现那张纸不见了。|그런데 회의실에 들어간 뒤 그는 그 종이가 없어진 것을 알았다.
+문|他只好一边回忆，一边慢慢地介绍。|그는 어쩔 수 없이 기억을 떠올리면서 천천히 소개했다.
+문|没想到，大家都听得很认真，还问了不少问题。|뜻밖에도 모두 열심히 들었고 질문도 많이 했다.
+문|会议结束后，经理说他讲得很自然。|회의가 끝난 뒤 부장은 그가 매우 자연스럽게 말했다고 했다.
+문|李明这才明白，不看纸说话更容易让人听懂。|리밍은 그제야 종이를 보지 않고 말하는 것이 더 알아듣기 쉽다는 것을 깨달았다.
+문|从那以后，他每次开会前都会多练习几遍。|그 뒤로 그는 회의 전마다 몇 번씩 더 연습한다.
+문제|经理让李明做什么？|介绍新产品|写会议通知|打扫会议室|给客人打电话|2|2번 문장에 부장이 신제품 소개를 시켰다고 나온다.|통지문, 청소, 전화에 관한 내용은 없다.
+문제|李明为什么很紧张？|他第一次在很多人面前说话|他昨天没有睡觉|他不认识经理|他迟到了|3|3번 문장이 긴장한 이유를 말한다.|잠, 지각은 나오지 않고, 부장은 그에게 일을 시킨 사람이므로 모르는 사이가 아니다.
+문제|走进会议室以后发生了什么？|他写的纸不见了|电脑坏了|经理没有来|会议取消了|5|5번 문장에서 할 말을 적은 종이가 없어졌다고 했다.|컴퓨터 이야기는 없고, 회의는 열렸으며 부장은 나중에 칭찬했다.
+문제|大家听介绍的时候怎么样？|听得很认真|都睡着了|觉得很奇怪|很快就走了|7|7번 문장에 모두 열심히 듣고 질문했다고 나온다.|잠들었다, 이상하게 여겼다, 떠났다는 내용은 없다.
+문제|李明从这件事明白了什么？|不看纸说话更容易让人听懂|开会时应该少说话|写在纸上最安全|不应该问问题|9|9번 문장에 그가 깨달은 점이 나온다.|종이가 가장 안전하다는 것은 깨달은 내용과 반대이고, 나머지는 글에 없다.
+@zh-3|zh|HSK 3~4급 목표|문화|奶奶的饺子
+문|每年春节以前，奶奶都要包很多饺子。|매년 춘절 전에 할머니는 만두를 많이 빚으신다.
+문|她包的饺子又大又好吃，全家人都喜欢。|할머니가 빚은 만두는 크고 맛있어서 온 가족이 좋아한다.
+문|今年奶奶的手受伤了，不能包饺子。|올해는 할머니가 손을 다쳐서 만두를 빚을 수 없다.
+문|我和弟弟决定自己试一试。|나와 남동생은 직접 해 보기로 했다.
+문|奶奶坐在旁边，告诉我们应该放多少盐。|할머니는 옆에 앉아 소금을 얼마나 넣어야 하는지 알려 주셨다.
+문|弟弟包的饺子像小船，我包的像石头。|동생이 빚은 만두는 작은 배 같고 내가 빚은 것은 돌 같았다.
+문|虽然样子不好看，但是味道跟奶奶做的差不多。|비록 모양은 예쁘지 않지만 맛은 할머니가 만든 것과 비슷했다.
+문|吃饭的时候，奶奶笑着说她终于可以休息了。|식사할 때 할머니는 웃으며 드디어 쉴 수 있게 되었다고 말씀하셨다.
+문|我突然发现，学会一种菜就是记住一个人。|나는 문득 요리 하나를 배우는 것은 한 사람을 기억하는 일임을 깨달았다.
+문|明年春节，我打算再包一次。|내년 춘절에 나는 다시 한 번 빚을 생각이다.
+문제|奶奶今年为什么没包饺子？|她的手受伤了|她去旅行了|她不喜欢饺子了|她太忙了|3|3번 문장에 손을 다쳐 만두를 빚을 수 없다고 나온다.|여행이나 바쁘다는 말은 없고, 만두가 싫어졌다는 내용도 없다.
+문제|奶奶坐在旁边做什么？|告诉他们放多少盐|看电视|洗菜|给朋友打电话|5|5번 문장에서 소금의 양을 알려 주셨다.|텔레비전, 채소 씻기, 전화는 나오지 않는다.
+문제|“我”包的饺子像什么？|石头|小船|月亮|花|6|6번 문장에서 내가 빚은 것은 돌 같다고 했다.|작은 배는 동생이 빚은 만두이고, 달과 꽃은 나오지 않는다.
+문제|他们包的饺子怎么样？|不好看，但是味道不错|又好看又好吃|很好看，但是太咸|不好看，也不好吃|7|7번 문장에 모양은 예쁘지 않지만 맛은 할머니 것과 비슷하다고 나온다.|모양이 예쁘다거나 짜다, 맛없다는 내용은 글과 맞지 않는다.
+문제|“我”明年春节打算做什么？|再包一次饺子|去饭店吃饭|去国外旅行|学做别的菜|10|10번 문장에 다시 빚을 계획이라고 나온다.|식당, 해외여행, 다른 요리는 언급되지 않는다.
+@zh-4|zh|HSK 3~4급 목표|기술|手机里的老师
+문|现在很多人用手机学习外语。|요즘 많은 사람이 휴대폰으로 외국어를 배운다.
+문|手机软件不但便宜，而且什么时候都能用。|휴대폰 앱은 쌀 뿐만 아니라 언제든지 쓸 수 있다.
+문|张老师教了二十年英语，她对这件事有自己的看法。|장 선생님은 영어를 20년 동안 가르쳤는데 이 일에 대해 나름의 생각이 있다.
+문|她认为，软件可以帮助学生记住生词。|그녀는 앱이 학생들이 새 단어를 외우는 데 도움이 된다고 생각한다.
+문|但是，只跟手机练习是不够的。|하지만 휴대폰으로만 연습하는 것은 부족하다.
+문|因为真正的谈话里，常常有意想不到的问题。|진짜 대화에서는 예상하지 못한 질문이 자주 나오기 때문이다.
+문|所以她要求学生每个星期跟同学聊天半个小时。|그래서 그녀는 학생들에게 매주 30분씩 친구와 대화하라고 요구한다.
+문|开始的时候，学生们都怕说错。|처음에 학생들은 모두 틀리게 말할까 봐 두려워했다.
+문|后来他们发现，说得越多，错误就越少。|나중에 그들은 많이 말할수록 실수가 줄어든다는 것을 알게 되었다.
+문|张老师笑着说，手机是好工具，但朋友是更好的老师。|장 선생님은 웃으며 휴대폰은 좋은 도구이지만 친구는 더 좋은 선생님이라고 말한다.
+문제|用手机软件学习有什么好处？|什么时候都能用|可以认识外国朋友|不需要记生词|比老师讲得清楚|2|2번 문장에 싸고 언제든지 쓸 수 있다고 나온다.|외국 친구나 선생님보다 분명하다는 내용은 없고, 앱은 단어를 외우는 데 도움을 준다고 했다.
+문제|张老师教了多长时间英语？|二十年|两年|十二年|半年|3|3번 문장에 20년이라고 나온다.|나머지 기간은 글에 없다.
+문제|为什么只跟手机练习不够？|真正的谈话里有意想不到的问题|手机太贵了|学生不喜欢手机|软件里没有生词|6|6번 문장이 이유를 설명한다.|앱은 싸다고 했고 단어 외우기에 도움이 된다고 했다. 싫어한다는 말은 없다.
+문제|张老师要求学生做什么？|每星期跟同学聊天|每天写作文|每天看电影|少用手机|7|7번 문장에 매주 30분 친구와 대화하라고 했다.|작문이나 영화는 없고, 휴대폰을 적게 쓰라고 요구하지는 않았다.
+문제|学生们后来发现了什么？|说得越多，错误越少|手机没有用|聊天浪费时间|老师也常常说错|9|9번 문장에 많이 말할수록 실수가 적어진다고 나온다.|휴대폰은 좋은 도구라고 했고, 나머지는 글에 없다.
+@en-1|en|TOEIC 850점 목표|비즈니스|A Quieter Office
+문|Last spring, Harlow Design moved its eighty employees into a single open-plan office.|지난봄 할로 디자인은 직원 80명을 하나의 개방형 사무실로 옮겼다.
+문|Management expected that removing the walls would encourage teams to share ideas.|경영진은 벽을 없애면 팀들이 아이디어를 나누는 데 도움이 될 것으로 기대했다.
+문|Within three months, however, complaints about noise had doubled.|그러나 석 달도 되지 않아 소음에 관한 불만이 두 배로 늘었다.
+문|Many employees reported that they were staying late simply to work in silence.|많은 직원이 단지 조용히 일하기 위해 늦게까지 남아 있다고 말했다.
+문|Rather than rebuilding the walls, the company surveyed its staff about when they needed to concentrate.|회사는 벽을 다시 세우는 대신 언제 집중해야 하는지 직원들에게 설문 조사를 했다.
+문|The results showed that most people preferred to do demanding work before noon.|결과에 따르면 대부분은 힘든 일을 정오 전에 하는 것을 선호했다.
+문|Consequently, the company introduced quiet hours from nine to eleven every morning.|그 결과 회사는 매일 아침 9시부터 11시까지 조용한 시간을 도입했다.
+문|During this period, phone calls must be taken in one of six small meeting rooms.|이 시간에는 전화를 여섯 개의 작은 회의실 중 한 곳에서 받아야 한다.
+문|Since the policy took effect, overtime has fallen by nearly a third.|이 방침이 시행된 뒤 초과 근무는 거의 3분의 1이 줄었다.
+문|The change cost almost nothing, yet it solved a problem that new furniture could not.|이 변화는 비용이 거의 들지 않았지만 새 가구로는 풀지 못한 문제를 해결했다.
+문제|Why did the company remove the walls?|To encourage teams to share ideas|To reduce the cost of rent|To hire more employees|To create more meeting rooms|2|2번 문장에 경영진의 기대가 나온다.|임대료, 채용은 언급되지 않고, 회의실을 늘리려 했다는 말도 없다.
+문제|What problem appeared after the move?|Complaints about noise increased|Employees shared too many ideas|The furniture was damaged|The rent doubled|3|3번 문장에 소음에 관한 불만이 두 배가 되었다고 나온다.|두 배가 된 것은 임대료가 아니라 불만이고, 나머지는 글에 없다.
+문제|What did the survey reveal?|Most staff prefer demanding work before noon|Most staff want to work from home|Most staff dislike meetings|Most staff prefer working late|6|6번 문장에 설문 결과가 나온다.|재택근무와 회의에 관한 결과는 없고, 늦게 남은 것은 좋아서가 아니라 조용해서였다.
+문제|What are employees required to do during quiet hours?|Take phone calls in a meeting room|Turn off their computers|Leave the building|Work in pairs|8|8번 문장에 전화는 작은 회의실에서 받아야 한다고 나온다.|컴퓨터를 끄거나 건물을 나가거나 둘이 일하라는 규칙은 없다.
+문제|What is suggested about the policy?|It was inexpensive and effective|It required new furniture|It was canceled after a month|It increased overtime|10|9번과 10번 문장에서 비용이 거의 없었고 초과 근무가 줄었다고 했다.|새 가구로는 풀지 못했다고 했고, 초과 근무는 늘지 않고 줄었다. 취소되었다는 말은 없다.
+@en-2|en|TOEIC 850점 목표|여행|Notice to Passengers
+문|Starting on June 1, the Coastal Line will operate on a revised schedule.|6월 1일부터 해안선은 바뀐 시간표로 운행한다.
+문|The changes are necessary because two bridges between Marlow and Eastport require repairs.|말로와 이스트포트 사이의 다리 두 곳을 수리해야 하기 때문에 이 변경이 필요하다.
+문|While the work is under way, trains will terminate at Marlow Station.|공사가 진행되는 동안 열차는 말로역까지만 운행한다.
+문|Passengers traveling farther should transfer to the free shuttle buses waiting outside the main exit.|더 멀리 가는 승객은 중앙 출구 밖에서 기다리는 무료 셔틀버스로 갈아타야 한다.
+문|Buses will depart every fifteen minutes, but the trip may take up to forty minutes longer than usual.|버스는 15분마다 출발하지만 이동 시간은 평소보다 최대 40분 더 걸릴 수 있다.
+문|Monthly passes will remain valid on both trains and shuttle buses.|월 정기권은 열차와 셔틀버스에서 모두 계속 쓸 수 있다.
+문|Those who have already purchased tickets for the express service may request a full refund.|이미 급행열차 표를 산 사람은 전액 환불을 요청할 수 있다.
+문|Refunds must be requested online no later than June 30.|환불은 늦어도 6월 30일까지 온라인으로 신청해야 한다.
+문|If the weather remains favorable, normal service will resume in early September.|날씨가 계속 좋으면 9월 초에 정상 운행이 재개될 것이다.
+문|We apologize for the inconvenience and thank you for your patience.|불편을 드려 죄송하며 기다려 주셔서 감사합니다.
+문제|What is the purpose of the notice?|To announce a temporary change in service|To advertise a new express train|To introduce a new station manager|To report an accident|1|1번과 2번 문장에서 공사 때문에 시간표가 바뀐다고 알린다.|새 급행열차 광고, 담당자 소개, 사고 소식은 나오지 않는다.
+문제|What should passengers going beyond Marlow do?|Transfer to a shuttle bus|Buy a second ticket|Wait for the next train|Call a taxi|4|4번 문장에 무료 셔틀버스로 갈아타라고 나온다.|셔틀은 무료이므로 표를 더 살 필요가 없고, 열차는 말로역까지만 간다. 택시는 언급되지 않는다.
+문제|How often will the buses leave?|Every fifteen minutes|Every forty minutes|Once an hour|Twice a day|5|5번 문장에 15분마다 출발한다고 나온다.|40분은 더 걸릴 수 있는 시간이지 출발 간격이 아니다. 나머지는 글에 없다.
+문제|Who can receive a full refund?|People who bought express tickets|People with monthly passes|People who arrive late|People who use the shuttle bus|7|7번 문장에 급행 표를 산 사람이 환불받을 수 있다고 나온다.|정기권은 계속 쓸 수 있다고 했고, 지각이나 셔틀 이용은 환불 조건이 아니다.
+문제|What could delay the return to normal service?|Bad weather|A lack of buses|Low ticket sales|A holiday in September|9|9번 문장에 날씨가 좋으면 9월 초에 재개된다고 했으므로 날씨가 나쁘면 늦어질 수 있다.|버스 부족, 판매 부진, 휴일은 언급되지 않는다.
+@en-3|en|TOEIC 850점 목표|과학|Why We Forget Names
+문|Most people can recognize a familiar face long after they have forgotten the name that belongs to it.|대부분의 사람은 이름을 잊은 지 한참 뒤에도 익숙한 얼굴은 알아볼 수 있다.
+문|One reason is that a face contains many details, whereas a name is usually an arbitrary label.|한 가지 이유는 얼굴에는 많은 정보가 있지만 이름은 대개 임의로 붙인 표시이기 때문이다.
+문|If you learn that a man is a baker, you can picture bread, an oven, and a warm shop.|어떤 남자가 제빵사라는 것을 알면 빵과 오븐, 따뜻한 가게를 떠올릴 수 있다.
+문|If you learn that his name is Baker, nothing in particular comes to mind.|그의 이름이 베이커라는 것을 알면 특별히 떠오르는 것이 없다.
+문|Attention also plays an important role.|주의력도 중요한 역할을 한다.
+문|When we are introduced to someone, we are often busy thinking about what to say next.|누군가를 소개받을 때 우리는 흔히 다음에 무슨 말을 할지 생각하느라 바쁘다.
+문|As a result, the name is never properly stored in the first place.|그 결과 이름은 처음부터 제대로 저장되지 않는다.
+문|A simple way to remember a name is to use it immediately in conversation.|이름을 기억하는 간단한 방법은 대화에서 바로 그 이름을 써 보는 것이다.
+문|Connecting the name with an image can also be effective, even if the image is silly.|우스꽝스러운 그림이라도 이름을 그림과 연결하는 것도 효과가 있을 수 있다.
+문|Neither method requires a better memory, only a little more care.|두 방법 모두 더 좋은 기억력이 필요한 것이 아니라 조금 더 신경 쓰는 것만 필요하다.
+문제|According to the passage, why are names hard to remember?|They are usually arbitrary labels|They are often too long|They change over time|They are rarely spoken|2|2번 문장에 이름은 대개 임의의 표시라고 나온다.|길이, 변화, 자주 불리지 않는다는 이유는 나오지 않는다.
+문제|Why does the writer mention a baker?|To compare a job with a name|To recommend a shop|To explain how bread is made|To describe a famous person|3|3번과 4번 문장은 직업은 그림이 떠오르지만 이름은 그렇지 않음을 비교한다.|가게 추천, 빵 만드는 법, 유명인은 글의 목적이 아니다.
+문제|What are people often doing when they are introduced to someone?|Thinking about what to say next|Writing down the name|Looking at a photograph|Repeating the name aloud|6|6번 문장에 다음에 할 말을 생각하느라 바쁘다고 나온다.|적거나 사진을 보는 내용은 없고, 이름을 쓰는 것은 뒤에서 권하는 방법이다.
+문제|What does the writer recommend?|Using the name immediately|Avoiding long conversations|Asking for a business card|Meeting fewer people|8|8번 문장에 대화에서 바로 이름을 쓰라고 나온다.|나머지는 글에서 권하지 않는다.
+문제|What is implied in the last sentence?|Anyone can learn to remember names|Only young people can remember names|Memory cannot be improved by effort|Names are not important|10|10번 문장에서 좋은 기억력이 아니라 조금 더 신경 쓰면 된다고 했으므로 누구나 할 수 있다는 뜻이다.|나이에 관한 말은 없고, 노력이 소용없다거나 이름이 중요하지 않다는 내용도 아니다.
+@en-4|en|TOEIC 850점 목표|환경|The Repair Café
+문|On the first Saturday of every month, a community hall in Brackton turns into a repair café.|매달 첫째 토요일에 브랙턴의 마을 회관은 수리 카페로 바뀐다.
+문|Residents bring broken lamps, torn jackets, and silent radios.|주민들은 고장 난 램프, 찢어진 재킷, 소리가 나지 않는 라디오를 가져온다.
+문|Volunteers with practical skills help them fix these items free of charge.|손재주가 있는 자원봉사자들이 무료로 그 물건들을 고치는 것을 돕는다.
+문|The owner of each item is expected to sit down and take part in the repair.|물건의 주인은 함께 앉아 수리에 참여해야 한다.
+문|According to the organizer, Lena Ortiz, the goal is not merely to save money.|주최자인 레나 오르티스에 따르면 목표는 단순히 돈을 아끼는 것이 아니다.
+문|She wants people to realize that many products are thrown away because of a single loose wire.|그녀는 많은 제품이 느슨한 전선 하나 때문에 버려진다는 것을 사람들이 깨닫기를 바란다.
+문|Last year, the volunteers repaired more than six hundred items.|작년에 자원봉사자들은 600개가 넘는 물건을 고쳤다.
+문|About one item in five could not be saved, usually because replacement parts were unavailable.|다섯 개 중 하나 정도는 살릴 수 없었는데, 대개 교체 부품을 구할 수 없었기 때문이다.
+문|Encouraged by the results, three neighboring towns are planning similar events.|이 결과에 힘입어 이웃 마을 세 곳이 비슷한 행사를 계획하고 있다.
+문|Ortiz hopes that manufacturers will eventually make their products easier to repair.|오르티스는 제조업체들이 언젠가 더 고치기 쉬운 제품을 만들기를 바란다.
+문제|How often is the repair café held?|Once a month|Every Saturday|Twice a year|Every day|1|1번 문장에 매달 첫째 토요일이라고 나온다.|매주 토요일이 아니라 첫째 토요일만이다. 나머지는 글과 맞지 않는다.
+문제|What are owners expected to do?|Take part in the repair|Pay for the service|Leave the item for a week|Buy a new product|4|4번 문장에 주인도 수리에 참여해야 한다고 나온다.|서비스는 무료이고, 맡겨 두거나 새로 사라는 말은 없다.
+문제|Why are many products thrown away, according to Ortiz?|Because of minor faults|Because of changes in fashion|Because they are too heavy|Because they are too expensive|6|6번 문장의 느슨한 전선 하나는 작은 고장을 뜻한다.|유행, 무게, 가격은 언급되지 않는다.
+문제|Why could some items not be repaired?|Replacement parts were not available|The volunteers were too busy|The owners did not come|The hall was too small|8|8번 문장에 교체 부품을 구할 수 없었다고 나온다.|나머지 이유는 글에 없다.
+문제|What does Ortiz hope for in the future?|Products that are easier to repair|A larger community hall|Higher prices for repairs|Fewer volunteers|10|10번 문장에 고치기 쉬운 제품을 바란다고 나온다.|회관 크기, 가격, 자원봉사자 감소는 바라는 내용이 아니다.
+@ja-1|ja|JLPT N2 목표|일상생활|朝の三十分
+문|私は去年まで、毎朝ぎりぎりの時間に起きていた。|나는 작년까지 매일 아침 빠듯한 시간에 일어났다.
+문|朝食も食べず、走って駅に向かうのが普通だった。|아침도 먹지 않고 뛰어서 역으로 가는 것이 보통이었다.
+문|ところが、ある日、電車の中で気分が悪くなってしまった。|그런데 어느 날 전철 안에서 속이 안 좋아지고 말았다.
+문|それをきっかけに、三十分早く起きることにした。|그 일을 계기로 30분 일찍 일어나기로 했다.
+문|最初の一週間は、眠くて仕事に集中できなかった。|처음 일주일은 졸려서 일에 집중할 수 없었다.
+문|しかし、早く寝るようにしたら、少しずつ楽になってきた。|하지만 일찍 자도록 했더니 조금씩 편해졌다.
+문|今では、温かいお茶を飲みながら、その日の予定を確認している。|지금은 따뜻한 차를 마시면서 그날의 일정을 확인하고 있다.
+문|不思議なことに、忙しい日ほど、この時間が役に立つ。|신기하게도 바쁜 날일수록 이 시간이 도움이 된다.
+문|早起きをすれば必ず成功するとは限らない。|일찍 일어난다고 반드시 성공하는 것은 아니다.
+문|それでも、慌てずに一日を始められるだけで、十分な価値があると思う。|그래도 서두르지 않고 하루를 시작할 수 있는 것만으로 충분한 가치가 있다고 생각한다.
+문제|筆者は去年まで、朝どのように過ごしていたか。|朝食を食べずに駅へ走っていた|ゆっくりお茶を飲んでいた|早く起きて運動していた|電車の中で朝食を食べていた|2|2번 문장에 아침을 먹지 않고 뛰어서 역으로 갔다고 나온다.|차를 마시는 것은 지금의 생활이고, 운동이나 전철 안 식사는 나오지 않는다.
+문제|早く起きることにしたきっかけは何か。|電車の中で気分が悪くなったこと|会社に遅刻したこと|友達に勧められたこと|仕事が変わったこと|4|3번과 4번 문장에 속이 안 좋아진 일을 계기로 했다고 나온다.|지각, 친구의 권유, 이직은 나오지 않는다.
+문제|最初の一週間はどうだったか。|眠くて集中できなかった|とても楽だった|仕事が早く終わった|朝食がおいしかった|5|5번 문장에 졸려서 집중할 수 없었다고 나온다.|편해진 것은 그 뒤이고, 나머지는 글에 없다.
+문제|筆者は今、朝の時間に何をしているか。|予定を確認している|走っている|日記を書いている|もう一度寝ている|7|7번 문장에 차를 마시며 일정을 확인한다고 나온다.|뛰는 것은 작년까지의 일이고, 일기나 다시 자는 것은 나오지 않는다.
+문제|筆者の考えに合うものはどれか。|慌てずに一日を始めることには価値がある|早起きをすれば必ず成功する|忙しい日は早起きしないほうがいい|朝食は食べなくてもいい|10|10번 문장이 글쓴이의 생각이다.|9번 문장에서 반드시 성공하는 것은 아니라고 했고, 8번 문장에서 바쁜 날일수록 도움이 된다고 했다. 아침을 안 먹어도 된다는 주장은 없다.
+@ja-2|ja|JLPT N2 목표|사회|消える商店街
+문|私の町の商店街では、この十年で店の数が半分に減った。|우리 동네 상점가에서는 지난 10년 동안 가게 수가 절반으로 줄었다.
+문|郊外に大型スーパーができたことが、大きな原因だと言われている。|교외에 대형 슈퍼가 생긴 것이 큰 원인이라고 한다.
+문|車を持つ人にとっては、確かに大型店のほうが便利だ。|차가 있는 사람에게는 확실히 대형 매장이 더 편리하다.
+문|一方、車を運転できない高齢者は、買い物に困るようになった。|한편 차를 운전할 수 없는 노인들은 장보기에 어려움을 겪게 되었다.
+문|そこで、若い店主たちが週に二回、野菜や魚を車で届けるサービスを始めた。|그래서 젊은 가게 주인들이 일주일에 두 번 채소나 생선을 차로 배달하는 서비스를 시작했다.
+문|利用者は、商品を受け取るだけでなく、店の人との会話も楽しみにしている。|이용자는 물건을 받을 뿐만 아니라 가게 사람과의 대화도 기대하고 있다.
+문|店主の一人は、「売り上げは多くないが、続けざるを得ない」と笑う。|가게 주인 한 명은 "매출은 많지 않지만 계속하지 않을 수 없다"며 웃는다.
+문|来なければ心配してくれる人がいるからだそうだ。|오지 않으면 걱정해 주는 사람이 있기 때문이라고 한다.
+문|商店街の役割は、物を売ることだけではないのかもしれない。|상점가의 역할은 물건을 파는 것만이 아닐지도 모른다.
+문|人と人をつなぐ場所として、もう一度見直す必要があるだろう。|사람과 사람을 이어 주는 장소로서 다시 한 번 평가할 필요가 있을 것이다.
+문제|商店街の店が減った原因として挙げられているものは何か。|郊外に大型スーパーができたこと|若い店主が引っ越したこと|野菜の値段が上がったこと|道路が狭くなったこと|2|2번 문장에 교외의 대형 슈퍼가 원인이라고 나온다.|젊은 주인들은 서비스를 시작한 사람들이고, 채소값과 도로는 나오지 않는다.
+문제|高齢者は何に困るようになったか。|買い物|仕事探し|車の修理|近所の騒音|4|4번 문장에 장보기에 어려움을 겪는다고 나온다.|일자리, 차 수리, 소음은 언급되지 않는다.
+문제|若い店主たちが始めたサービスはどのようなものか。|食品を車で届ける|高齢者を店まで送る|料理を教える|安い車を貸す|5|5번 문장에 채소와 생선을 차로 배달한다고 나온다.|사람을 태워 주거나 요리를 가르치거나 차를 빌려주는 것이 아니다.
+문제|利用者が楽しみにしていることは何か。|店の人との会話|割引券|新しい商品の試食|車での旅行|6|6번 문장에 가게 사람과의 대화도 기대한다고 나온다.|할인권, 시식, 여행은 나오지 않는다.
+문제|筆者は商店街についてどう考えているか。|人と人をつなぐ場所として見直すべきだ|大型店に変えるべきだ|売り上げだけを考えるべきだ|すぐに閉めるべきだ|10|10번 문장이 글쓴이의 생각이다.|9번 문장에서 물건을 파는 것만이 역할이 아니라고 했으므로 매출만 생각하라는 것은 반대이고, 나머지는 주장하지 않았다.
+@ja-3|ja|JLPT N2 목표|직장생활|断る力
+문|入社したばかりのころ、私は頼まれた仕事をすべて引き受けていた。|막 입사했을 무렵 나는 부탁받은 일을 모두 맡았다.
+문|断ったら、やる気がないと思われるのではないかと不安だったからだ。|거절하면 의욕이 없다고 여겨지지 않을까 불안했기 때문이다.
+문|その結果、大切な書類の締め切りに間に合わなくなってしまった。|그 결과 중요한 서류의 마감에 맞추지 못하고 말았다.
+문|上司は怒るかわりに、私に一枚の紙を渡した。|상사는 화를 내는 대신 나에게 종이 한 장을 건넸다.
+문|そこに今抱えている仕事を全部書いてみなさいと言われた。|거기에 지금 안고 있는 일을 모두 적어 보라고 했다.
+문|書き出してみると、一人でできる量ではないことがはっきり分かった。|적어 보니 혼자 할 수 있는 양이 아니라는 것을 분명히 알 수 있었다.
+문|それ以来、新しい仕事を頼まれるたびに、まずその紙を見るようにしている。|그 뒤로 새로운 일을 부탁받을 때마다 먼저 그 종이를 보려고 한다.
+문|難しい場合は、理由とともに、いつならできるかを伝える。|어려울 때는 이유와 함께 언제라면 할 수 있는지를 전한다.
+문|すると、相手も予定を立てやすくなり、かえって信頼されるようになった。|그러자 상대도 계획을 세우기 쉬워져 오히려 신뢰받게 되었다.
+문|断ることは、必ずしも相手を失望させるわけではないのだ。|거절이 반드시 상대를 실망시키는 것은 아니다.
+문제|筆者が仕事をすべて引き受けていたのはなぜか。|やる気がないと思われたくなかったから|給料を上げてほしかったから|仕事が簡単だったから|上司に命令されたから|2|2번 문장에 의욕이 없다고 여겨질까 불안했다고 나온다.|급여, 쉬운 일, 명령은 이유로 나오지 않는다.
+문제|仕事を引き受けすぎて、どうなったか。|書類の締め切りに間に合わなかった|会社を辞めた|病気になった|同僚とけんかした|3|3번 문장에 마감에 맞추지 못했다고 나온다.|퇴사, 병, 다툼은 나오지 않는다.
+문제|上司は筆者に何をさせたか。|抱えている仕事を書かせた|書類を全部書き直させた|ほかの人に謝らせた|早く家に帰らせた|5|5번 문장에 안고 있는 일을 모두 적으라고 했다.|서류 다시 쓰기, 사과, 귀가는 나오지 않는다.
+문제|難しい仕事を頼まれたとき、筆者は今どうしているか。|理由といつできるかを伝える|何も言わずに断る|とりあえず引き受ける|上司に相談してもらう|8|8번 문장에 이유와 가능한 시기를 전한다고 나온다.|말없이 거절하지 않고, 무조건 맡는 것은 예전의 모습이다. 상사에게 맡긴다는 말은 없다.
+문제|この文章で筆者が最も言いたいことは何か。|断ることが相手を失望させるとは限らない|仕事はすべて引き受けるべきだ|締め切りは守らなくてもいい|上司の言うことは聞かなくてもいい|10|10번 문장이 중심 생각이다.|모두 맡다가 실패했으므로 반대이고, 마감이나 상사를 무시해도 된다는 말은 없다.
+@ja-4|ja|JLPT N2 목표|인공지능|機械に任せること
+문|最近、文章の翻訳を機械に任せる人が増えている。|최근 글의 번역을 기계에 맡기는 사람이 늘고 있다.
+문|短い時間で大量の文を訳せるので、確かに便利である。|짧은 시간에 많은 글을 번역할 수 있으므로 확실히 편리하다.
+문|しかし、機械の訳が自然に見えるからといって、正しいとは限らない。|그러나 기계의 번역이 자연스러워 보인다고 해서 올바르다고는 할 수 없다.
+문|例えば、数字や人の名前が、いつの間にか変わっていることがある。|예를 들어 숫자나 사람 이름이 어느새 바뀌어 있을 때가 있다.
+문|読みやすい文ほど、間違いに気づきにくいという問題もある。|읽기 쉬운 글일수록 오류를 알아차리기 어렵다는 문제도 있다.
+문|ある会社では、機械が訳した後、必ず人が原文と比べることにしている。|어느 회사에서는 기계가 번역한 뒤 반드시 사람이 원문과 비교하기로 하고 있다.
+문|時間はかかるが、大きな失敗を防ぐためには欠かせない作業だ。|시간은 걸리지만 큰 실수를 막으려면 빠뜨릴 수 없는 작업이다.
+문|外国語を学ぶ必要がなくなると言う人もいる。|외국어를 배울 필요가 없어진다고 말하는 사람도 있다.
+문|だが、訳が正しいかどうかを判断するには、言葉の知識が必要だ。|하지만 번역이 올바른지 판단하려면 언어 지식이 필요하다.
+문|機械が進歩すればするほど、使う人の力が問われるのではないだろうか。|기계가 발전하면 할수록 쓰는 사람의 능력이 요구되는 것은 아닐까.
+문제|機械の翻訳の便利な点は何か。|短い時間で大量に訳せること|必ず正しく訳せること|原文を保存できること|人の名前を覚えること|2|2번 문장에 짧은 시간에 많은 글을 번역할 수 있다고 나온다.|3번 문장에서 올바르다고는 할 수 없다고 했고, 나머지는 나오지 않는다.
+문제|機械の訳の問題として挙げられているものはどれか。|数字や名前が変わることがある|文字が小さくて読めない|料金が高すぎる|訳すのに時間がかかる|4|4번 문장에 숫자나 이름이 바뀔 때가 있다고 나온다.|글자 크기와 요금은 나오지 않고, 번역은 짧은 시간에 된다고 했다.
+문제|読みやすい文にはどのような問題があるか。|間違いに気づきにくい|内容がつまらない|覚えにくい|長くなりやすい|5|5번 문장에 읽기 쉬울수록 오류를 알아차리기 어렵다고 나온다.|나머지는 글에 없다.
+문제|ある会社では、機械が訳した後に何をしているか。|人が原文と比べている|もう一度機械で訳している|そのまま客に送っている|外国の会社に送っている|6|6번 문장에 사람이 원문과 비교한다고 나온다.|다시 기계로 번역하거나 그대로 보낸다는 내용은 없다.
+문제|筆者の考えに最も近いものはどれか。|機械が進歩しても、言葉の知識は必要だ|外国語を学ぶ必要はなくなる|機械の翻訳は使うべきではない|翻訳はすべて人がするべきだ|9|9번과 10번 문장에 번역을 판단하려면 언어 지식이 필요하다고 나온다.|배울 필요가 없다는 것은 다른 사람의 말이고, 기계를 쓰지 말라거나 모두 사람이 하라는 주장은 없다.

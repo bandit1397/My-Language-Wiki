@@ -66,8 +66,16 @@ def plain(body: str) -> str:
 
 
 def grams(text: str) -> set[str]:
-    text = re.sub(r"\W+", "", text.casefold())
-    return {text[i:i + 2] for i in range(len(text) - 1)}
+    """겹침을 재는 단위. 한글·한자·가나는 두 글자, 알파벳은 단어와 이어진 두 단어.
+
+    영어를 두 글자씩 자르면 서로 다른 글도 절반 넘게 겹친다.
+    """
+    text = text.casefold()
+    words = re.findall(r"[a-zà-ɏ0-9'’]+", text)
+    out = {*(w for w in words if len(w) > 3), *(f"{a} {b}" for a, b in zip(words, words[1:]))}
+    for run in re.findall(r"[^\W_]+", re.sub(r"[a-zà-ɏ0-9'’]+", " ", text)):
+        out.update(run[i:i + 2] for i in range(len(run) - 1))
+    return out
 
 
 def overlap(a: set[str], b: set[str]) -> float:

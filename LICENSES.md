@@ -11,6 +11,7 @@
 | SQLite | Public Domain | |
 | PyInstaller 부트로더 | GPL + 배포 예외 | 만든 프로그램의 라이선스를 제한하지 않는다 |
 | 샘플 사전 | 이 프로젝트에서 작성 | |
+| 문법 자료 98항목, 독해 지문 12편 | 이 프로젝트에서 작성 | 개발할 때 AI(Claude)로 새로 썼다. 기출문제나 교재를 옮기지 않았다. 전문가 감수 전 |
 | SudachiPy, SudachiDict-small | Apache-2.0 | 일본어 분석. 사전에 UniDic 등 다른 자료가 들어 있어 공개 배포 전에 동봉된 고지를 확인 |
 | pypinyin | MIT | 중국어 병음 |
 | spaCy, thinc, spacy-pkuseg 등 | MIT | 영어·중국어 구문 분석 |

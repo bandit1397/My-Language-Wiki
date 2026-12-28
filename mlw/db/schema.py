@@ -275,6 +275,48 @@ MIGRATIONS: list[str] = [
         DELETE FROM embeddings WHERE kind='part' AND ref_id=old.id;
     END;
     """,
+    # 6: 독해, 풀이 기록, AI 선생님, 작문 첨삭
+    """
+    CREATE TABLE reading_passages (
+        id INTEGER PRIMARY KEY,
+        builtin_key TEXT UNIQUE,
+        kind TEXT NOT NULL CHECK (kind IN ('builtin','ai')),
+        model TEXT NOT NULL DEFAULT '',
+        language TEXT NOT NULL,
+        level TEXT NOT NULL,
+        topic TEXT NOT NULL,
+        title TEXT NOT NULL,
+        sentences TEXT NOT NULL,
+        questions TEXT NOT NULL,
+        day TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL
+    );
+    CREATE TABLE study_answers (
+        id INTEGER PRIMARY KEY,
+        kind TEXT NOT NULL CHECK (kind IN ('grammar','reading')),
+        ref TEXT NOT NULL,
+        name TEXT NOT NULL,
+        language TEXT NOT NULL,
+        chosen TEXT NOT NULL,
+        correct INTEGER NOT NULL,
+        created_at TEXT NOT NULL
+    );
+    CREATE INDEX idx_study_answers_ref ON study_answers(kind, ref);
+    CREATE TABLE teacher_chats (
+        id INTEGER PRIMARY KEY,
+        question TEXT NOT NULL,
+        sources TEXT NOT NULL,
+        answer TEXT,
+        created_at TEXT NOT NULL
+    );
+    CREATE TABLE writings (
+        id INTEGER PRIMARY KEY,
+        original TEXT NOT NULL,
+        language TEXT NOT NULL,
+        correction TEXT,
+        created_at TEXT NOT NULL
+    );
+    """,
 ]
 
 

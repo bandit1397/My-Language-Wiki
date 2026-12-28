@@ -2,7 +2,7 @@
 
 개인 자료와 사전을 다른 파일로 나눈다.
 
-## 개인 자료 (스키마 버전 5)
+## 개인 자료 (스키마 버전 6)
 
 `<사용자 데이터 폴더>\database\mlw.db`. 외래키를 항상 켠다.
 
@@ -25,6 +25,10 @@
 | wiki_exports | 내보낸 파일의 해시. 밖에서 고쳤는지 확인한다 |
 | wiki_fts | Wiki 전문 검색. `Wiki.rebuild_index`로 다시 만들 수 있다 |
 | embeddings | 의미 검색 벡터. 지워도 다시 만들어진다 |
+| reading_passages | 독해 지문과 문제(JSON). `kind`는 builtin, ai. `day`는 자동으로 준비한 날짜 |
+| study_answers | 문법·독해 문제를 푼 기록. 8단계의 복습과 통계에 쓴다 |
+| teacher_chats | AI 선생님에게 한 질문, 찾은 자료, 답 |
+| writings | 작문과 AI 첨삭 |
 | settings | 설정 |
 
 ## 사전 (형식 2, 읽기 전용)
@@ -56,6 +60,5 @@
 
 | 단계 | 표 |
 |---|---|
-| 6 | grammar_entries, grammar_examples, reading_passages, questions, answers |
 | 8 | learning_history, review_schedule, user_answers, mistakes |
 | 9 | users(잠금 정보), audit_logs |

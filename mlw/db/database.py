@@ -9,6 +9,7 @@ from pathlib import Path
 
 from . import schema
 from .documents import Documents
+from .study import Study
 from .wiki import Vectors, Wiki
 
 LANGUAGES = {"en": "영어", "ja": "일본어", "zh": "중국어"}
@@ -29,6 +30,7 @@ class Database:
             self.conn.close()
             raise
         self.documents = Documents(self.conn)
+        self.study = Study(self.conn)
         self.wiki, self.vectors = Wiki(self.conn), Vectors(self.conn)
 
     def close(self) -> None:

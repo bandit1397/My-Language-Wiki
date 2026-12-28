@@ -15,6 +15,7 @@ class _Signals(QObject):
     queried = Signal(int, object)  # 번호, 벡터 또는 None
     failed = Signal(bool)  # 메모리 부족인지
     computed = Signal(object)
+    interrupted = Signal()
 
 
 class _EmbedTask(QRunnable):
@@ -26,6 +27,9 @@ class _EmbedTask(QRunnable):
         try:
             for row in self.rows:
                 if self.owner.closed:
+                    return
+                if self.owner.paused:
+                    self.signals.interrupted.emit()
                     return
                 self.signals.embedded.emit(row, semantic.embed_text(row["text"]))
         except semantic.LowMemory:
@@ -74,7 +78,7 @@ class Finder(QObject):
         super().__init__(parent)
         self.db, self.vectors = db, db.vectors
         self.available = semantic.available()
-        self.closed = self.stopped = False
+        self.closed = self.stopped = self.paused = False
         self.waiting = 0
         self.number = 0
         self.note = ""
@@ -82,6 +86,7 @@ class Finder(QObject):
         self.signals.embedded.connect(self._embedded)
         self.signals.queried.connect(self._queried)
         self.signals.failed.connect(self._failed)
+        self.signals.interrupted.connect(self._interrupted)
         self.signals.computed.connect(lambda result: self.closed or self.compared.emit(result))
         self.pool = QThreadPool(self)
         self.pool.setMaxThreadCount(1)
@@ -94,12 +99,12 @@ class Finder(QObject):
 
     def update_later(self, delay: int = 1500) -> None:
         """문서나 자료가 바뀐 뒤 부른다. 잠시 모았다가 처리한다."""
-        if self.available and not self.closed:
+        if self.available and not self.closed and not self.paused:
             self.stopped = False
             self.start_timer.start(delay)
 
     def _work(self) -> None:
-        if self.closed or self.stopped or self.waiting:
+        if self.closed or self.stopped or self.paused or self.waiting:
             return
         rows = self.vectors.pending(8)
         if rows:
@@ -136,7 +141,7 @@ class Finder(QObject):
         return self.number
 
     def _queried(self, number: int, vector) -> None:
-        if self.closed or number != self.number:
+        if self.closed:
             return
         self.unload_timer.start(IDLE_UNLOAD)
         self.found.emit(number, None if vector is None else self.near(vector, 12))
@@ -156,6 +161,18 @@ class Finder(QObject):
         vector = np.mean([np.frombuffer(r[4], np.float16).astype(np.float32) for r in mine], axis=0)
         near = self.near(vector / np.linalg.norm(vector), limit, page_id, pages_only=True)
         return [p for kind, ref, *_ in near if (p := self.db.wiki.get(ref))]
+
+    def pause(self) -> None:
+        """AI 가 일하는 동안 벡터 만들기를 멈춘다. 모델은 AI 작업 스레드가 semantic.unload 로 내린다."""
+        self.paused = True
+
+    def resume(self) -> None:
+        self.paused = False
+        self.update_later()
+
+    def _interrupted(self) -> None:
+        self.waiting = 0
+        self.progress.emit()
 
     def _unload(self) -> None:
         if not self.waiting:

@@ -134,3 +134,25 @@ def test_upgrade_from_version_2_keeps_data(tmp_path, monkeypatch):
     new = Database(path)
     assert new.saved_texts()[0]["original"] == "你好。" and new.sentence_notes("zh", "你好。") == {}
     new.close()
+
+
+def test_upgrade_from_version_5_keeps_every_row(tmp_path, words, monkeypatch):
+    path = tmp_path / "mlw.db"
+    with monkeypatch.context() as m:
+        m.setattr(schema, "MIGRATIONS", schema.MIGRATIONS[:5])
+        old = Database(path)
+        old.add_vocabulary(entry(words, "apple"), "사과")
+        old.wiki.create("내 문서", "직접 쓴 글", "vocabulary")
+        old.set_setting("font_size", "13")
+        old.conn.execute("INSERT INTO saved_texts(language, original, created_at) VALUES ('en', 'My  text.', '2026-01-01')")
+        old.conn.commit()
+        tables = [r[0] for r in old.conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE '%fts%'")]
+        before = {t: [tuple(r) for r in old.conn.execute(f'SELECT * FROM "{t}"')] for t in tables}
+        assert old.conn.execute("PRAGMA user_version").fetchone()[0] == 5
+        old.close()
+    new = Database(path)
+    assert new.conn.execute("PRAGMA user_version").fetchone()[0] == len(schema.MIGRATIONS)
+    assert before["vocabulary"] and before["wiki_pages"] and before["saved_texts"] and before["settings"]
+    assert {t: [tuple(r) for r in new.conn.execute(f'SELECT * FROM "{t}"')] for t in tables} == before
+    assert new.study.passages() == [] and new.study.chats() == []
+    new.close()

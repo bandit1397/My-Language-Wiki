@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from html import escape
+from urllib.parse import quote, unquote
 
 from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, QUrl, Signal
 from PySide6.QtGui import QFont
@@ -14,6 +15,7 @@ from ...db.database import LANGUAGES
 from ...nlp import hangul
 from ...nlp.analyzer import analyze
 from ...nlp.base import ROLES, Analysis
+from ...study import grammar
 from ..common import button, confirm, label, language_combo
 from ..theme import FONTS, Display, clamp, span
 
@@ -25,12 +27,12 @@ ROLE_COLORS = {"S": ("#d6e6fb", "#24405f"), "T": ("#d6e6fb", "#24405f"), "V": ("
                "I": ("#e6e8ec", "#383e48")}
 
 
-class _Signals(QObject):
+class AnalyzeSignals(QObject):
     analyzed = Signal(object, object, object)  # 열쇠, Analysis 또는 None, 예문
     explained = Signal(object, object, str)  # 열쇠, Explanation 또는 None, 안내
 
 
-class _AnalyzeTask(QRunnable):
+class AnalyzeTask(QRunnable):
     def __init__(self, key, words, signals):
         super().__init__()
         self.key, self.words, self.signals = key, words, signals
@@ -167,7 +169,7 @@ def analysis_html(a: Analysis | None, sentence: str, language: str, notes: dict,
             f"{_link(f'entry:{i}', w, language, c.accent)}{span('  ' + m)}" for w, i, m in a.expressions) + "</p>")
     if a.grammar:
         out.append(title("문법") + "".join(
-            f"<p>{span(p.name, language, bold=True)}  {span(p.text, language, color=c.muted)}<br>{span(p.explanation)}</p>"
+            f"<p>{_grammar_name(p, language, c)}  {span(p.text, language, color=c.muted)}<br>{span(p.explanation)}</p>"
             for p in a.grammar))
     if examples:
         out.append(title("같은 단어가 들어간 문장") + "".join(
@@ -175,6 +177,14 @@ def analysis_html(a: Analysis | None, sentence: str, language: str, notes: dict,
             + (f"<br>{span(e['ko'] or e['en'], color=c.muted)}" if d.show_translation and (e["ko"] or e["en"]) else "")
             + "<br>" + span(e["credit"], size=max(8, d.font_size - 2), color=c.muted) + "</p>" for e in examples))
     return "".join(out) + f"<p>{muted(a.limits)}</p>"
+
+
+def _grammar_name(p, language: str, c) -> str:
+    item = grammar.for_point(language, p.name, p.text)
+    if item is None:
+        return span(p.name, language, bold=True)
+    return (f'<a href="grammar:{quote(item.key, safe="")}" style="text-decoration:none;">'
+            f'{span(p.name + " (자세히)", language, color=c.accent, bold=True)}</a>')
 
 
 def _first(hun: str) -> str:
@@ -209,6 +219,7 @@ class NoteDialog(QDialog):
 class SentencePage(QWidget):
     message = Signal(str)
     entry_requested = Signal(int)
+    grammar_requested = Signal(str)
 
     def __init__(self, db, words, display: Display):
         super().__init__()
@@ -220,7 +231,7 @@ class SentencePage(QWidget):
         self.status = ollama.OllamaStatus(False)
         self.background = None  # 작업 스레드용 사전 연결
         self.closed = False
-        self.signals = _Signals(self)
+        self.signals = AnalyzeSignals(self)
         self.signals.analyzed.connect(self._analyzed)
         self.signals.explained.connect(self._explained)
         self.pool, self.ai_pool = QThreadPool(self), QThreadPool(self)
@@ -331,7 +342,7 @@ class SentencePage(QWidget):
             self.background = self.words.clone()
         for s in dict.fromkeys(sentences):
             self.waiting.add((lang, s))
-            self.pool.start(_AnalyzeTask((lang, s), self.background, self.signals))
+            self.pool.start(AnalyzeTask((lang, s), self.background, self.signals))
         self._show()
 
     def _analyzed(self, key, result, examples) -> None:
@@ -385,7 +396,9 @@ class SentencePage(QWidget):
         self._update_buttons()
 
     def _clicked(self, url: QUrl) -> None:
-        kind, _, value = url.toString().partition(":")
+        kind, _, value = url.toString(QUrl.ComponentFormattingOption.FullyEncoded).partition(":")
+        if kind == "grammar":
+            self.grammar_requested.emit(unquote(value))
         if not value.isdigit():
             return
         if kind == "entry":

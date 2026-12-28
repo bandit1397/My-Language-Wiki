@@ -1,0 +1,394 @@
+@not necessarily / not always|중급|partial-negation
+뜻|반드시 ~인 것은 아니다, 항상 ~한 것은 아니다
+공식|not + necessarily / always / all / every
+조건|전체가 아니라 일부만 부정한다. 혼자 Not necessarily.라고 대답할 수도 있다.
+위치|be동사·조동사 뒤, 일반동사는 do not 뒤
+예|Expensive things are not necessarily good.|비싼 물건이 반드시 좋은 것은 아니다.
+예|Not all employees agreed with the plan.|모든 직원이 그 계획에 찬성한 것은 아니다.
+유사|never / none|never와 none은 '전혀 ~않다'라는 전체 부정이다.
+실수|All of them are not rich. (일부만 부자라는 뜻으로)|Not all of them are rich.|부분 부정은 not all로 쓰면 뜻이 분명하다.
+문제|Rich people are (　) happy.|not always|never always|not never|부자가 항상 행복한 것은 아니라는 부분 부정이다.
+검색|반드시 그런 것은 아니다, 꼭 그렇지는 않다, 항상 그런 것은 아니다, 부분 부정
+@the more ~, the more ~|중급|the-more
+뜻|~하면 할수록 더 ~하다
+공식|The + 비교급 + 주어 + 동사, the + 비교급 + 주어 + 동사
+조건|형용사·부사의 비교급을 각 절의 맨 앞으로 옮긴다.
+위치|두 절의 첫머리
+예|The more you practice, the better you become.|연습하면 할수록 더 잘하게 된다.
+예|The earlier we leave, the sooner we will arrive.|일찍 떠날수록 빨리 도착할 것이다.
+예외|The sooner, the better.처럼 주어와 동사를 생략할 수 있다.
+유사|비교급 + and + 비교급|more and more는 '점점 더'로 한 가지의 변화만 말한다.
+실수|The more you practice, you become better.|The more you practice, the better you become.|뒤 절에도 the + 비교급이 필요하다.
+문제|The (　) you eat, the healthier you will be.|less|least|little|the + 비교급이므로 little의 비교급 less이다.
+검색|하면 할수록, 할수록, 점점 더
+@although / though|중급|concession
+뜻|비록 ~이지만
+공식|Although / Though / Even though + 주어 + 동사, 주절
+조건|뒤에 절이 온다. even though는 양보를 더 강조한다.
+위치|주절의 앞이나 뒤
+예|Although it was late, they kept working.|비록 늦었지만 그들은 계속 일했다.
+예|She passed the exam even though she was ill.|그녀는 아팠지만 시험에 합격했다.
+유사|despite / in spite of|despite 뒤에는 절이 아니라 명사나 동명사가 온다.
+실수|Although it was late, but they kept working.|Although it was late, they kept working.|although와 but을 함께 쓰지 않는다.
+문제|(　) he is young, he has a lot of experience.|Although|Despite|Because of|뒤에 주어와 동사가 있으므로 접속사가 필요하고 내용은 양보이다.
+검색|비록 그렇지만, 비록, 지만, 양보
+분석|접속사 although, 접속사 though
+@if + 현재시제 (조건문)|중급|condition
+뜻|만약 ~라면 (일어날 수 있는 일)
+공식|If + 주어 + 현재시제, 주어 + will / can / may + 동사원형
+조건|앞으로 실제로 일어날 수 있는 일을 가정한다. 늘 성립하는 사실은 두 절 모두 현재시제로 쓴다.
+위치|if절은 앞뒤 모두 가능 (앞에 오면 쉼표)
+예|If it rains tomorrow, we will cancel the picnic.|내일 비가 오면 소풍을 취소할 것이다.
+예|You can call me if you need help.|도움이 필요하면 전화하세요.
+유사|if + 과거시제 (가정법 과거)|If I were you, I would go.는 현재 사실과 반대되는 가정이다.
+실수|If it will rain tomorrow, we will cancel it.|If it rains tomorrow, we will cancel it.|조건의 if절에서는 미래의 일도 현재시제로 쓴다.
+문제|If she (　) early, we will start the meeting.|arrives|will arrive|arrived|조건의 if절은 현재시제이다.
+검색|만약, 만약 ~라면, 하면, 가정
+분석|접속사 if
+@if + had p.p. (가정법 과거완료)|고급|counterfactual
+뜻|(그때) ~했더라면 ~했을 텐데
+공식|If + 주어 + had p.p., 주어 + would / could / might have p.p.
+조건|과거 사실과 반대되는 일을 가정한다. 실제로는 일어나지 않았다.
+위치|if절은 앞뒤 모두 가능
+예|If I had known then, I would not have gone.|그때 알았더라면 가지 않았을 것이다.
+예|We could have caught the train if we had left earlier.|더 일찍 떠났더라면 기차를 탈 수 있었을 것이다.
+예외|if를 생략하면 Had I known처럼 주어와 had의 순서가 바뀐다.
+유사|I wish + had p.p.|I wish I had known.은 '알았더라면 좋았을 텐데'라는 후회이다.
+실수|If I would have known, I would not have gone.|If I had known, I would not have gone.|if절에 would have를 쓰지 않는다.
+문제|If he had studied harder, he (　) the test.|would have passed|will pass|had passed|과거 반대 가정의 주절은 would have p.p.이다.
+검색|만약 그때 알았더라면, 했더라면, 했을 텐데, 후회, 가정법, 반대 가정
+@not only A but also B|중급|not-only
+뜻|A뿐만 아니라 B도
+공식|not only A but (also) B (A와 B는 같은 품사나 구조)
+조건|B를 강조한다. 주어로 쓰면 동사는 B에 맞춘다.
+위치|강조할 두 요소 앞
+예|She speaks not only English but also Chinese.|그녀는 영어뿐만 아니라 중국어도 한다.
+예|Not only the students but also the teacher was surprised.|학생들뿐만 아니라 선생님도 놀랐다.
+예외|not only가 문장 첫머리에서 절을 이끌면 Not only did he come처럼 주어와 조동사의 순서가 바뀐다.
+유사|B as well as A|as well as는 앞에 있는 B를 강조하고 동사도 B에 맞춘다.
+실수|She not only speaks English but also Chinese.|She speaks not only English but also Chinese.|not only와 but also 뒤의 구조를 맞춘다.
+문제|The hotel is not only cheap (　) clean.|but also|and also|as well|not only와 짝을 이루는 것은 but also이다.
+검색|할 뿐만 아니라, 뿐만 아니라, 뿐 아니라
+@have no choice but to|고급|no-choice
+뜻|~할 수밖에 없다
+공식|have no choice but + to 동사원형 / cannot help + ~ing / cannot but + 동사원형
+조건|상황 때문에 다른 선택이 없을 때 쓴다.
+위치|술어
+예|We had no choice but to cancel the meeting.|우리는 회의를 취소할 수밖에 없었다.
+예|I couldn't help laughing.|나는 웃지 않을 수 없었다.
+유사|cannot help ~ing|cannot help ~ing는 감정이나 충동을 참지 못한다는 느낌이 강하다.
+실수|We had no choice but canceling it.|We had no choice but to cancel it.|but 뒤에 to부정사를 쓴다.
+문제|The last bus had left, so I had no choice but (　).|to walk|walking|walked|have no choice but 뒤에는 to부정사가 온다.
+검색|할 수밖에 없다, 하지 않을 수 없다, 어쩔 수 없이
+@수동태 (be + p.p.)|중급|passive
+뜻|~되다, ~당하다
+공식|주어 + be + 과거분사 (+ by 행위자)
+조건|행위를 받는 쪽이 중요하거나 행위자를 모를 때 쓴다. 목적어가 없는 자동사는 수동태로 쓸 수 없다.
+위치|술어
+예|The report was approved yesterday.|보고서는 어제 승인되었다.
+예|English is spoken in many countries.|영어는 많은 나라에서 쓰인다.
+부정|The package has not been delivered yet.|소포는 아직 배달되지 않았다.
+의문|When was this building built?|이 건물은 언제 지어졌습니까?
+예외|be interested in, be covered with처럼 by 이외의 전치사를 쓰는 표현이 있다.
+유사|have + 목적어 + p.p.|I had my hair cut.은 '(다른 사람에게) 시켜서 ~하게 했다'이다.
+실수|The accident was happened yesterday.|The accident happened yesterday.|happen은 자동사이므로 수동태가 없다.
+문제|The new office will (　) next month.|be opened|open by|been opened|조동사 뒤에는 be + 과거분사이다.
+검색|피동, 수동, 당하다, 되다
+분석|수동태
+@사역동사 make / have / let|중급|causative
+뜻|make: ~하게 만들다 / have: ~하도록 시키다 / let: ~하게 허락하다
+공식|make / have / let + 목적어 + 동사원형 / get + 목적어 + to 동사원형
+조건|make는 강제, have는 부탁·지시, let은 허락의 느낌이다.
+위치|술어
+예|The manager made us rewrite the report.|관리자는 우리에게 보고서를 다시 쓰게 했다.
+예|Please let me know the schedule.|일정을 알려 주세요.
+예외|make가 수동태가 되면 to가 나타난다. We were made to rewrite it.
+유사|help|help는 동사원형과 to부정사를 모두 쓸 수 있다.
+실수|She let me to go home.|She let me go home.|let 뒤에는 to 없이 동사원형을 쓴다.
+문제|My boss had me (　) the documents.|check|to check|checked|have + 사람 뒤에는 동사원형이 온다.
+검색|시키다, 하게 하다, 사역, 허락
+@have been to / have + p.p. (경험)|중급|experience
+뜻|~한 적이 있다
+공식|have / has + p.p. (+ before, ever, never, once)
+조건|지금까지의 경험을 말한다. 구체적인 과거 시점(yesterday, in 2010)과 함께 쓰지 않는다.
+위치|술어
+예|I have been to Kyoto twice.|나는 교토에 두 번 가 본 적이 있다.
+예|We have used this program before.|우리는 전에 이 프로그램을 써 본 적이 있다.
+부정|She has never eaten sushi.|그녀는 초밥을 먹어 본 적이 없다.
+의문|Have you ever worked abroad?|해외에서 일해 본 적이 있습니까?
+유사|have gone to|have gone to는 '가고 없다'라는 뜻이므로 경험에는 have been to를 쓴다.
+실수|I have visited Paris last year.|I visited Paris last year.|과거 시점이 있으면 과거시제를 쓴다.
+문제|I have (　) seen such a beautiful sunset.|never|yet|ago|경험의 부정은 have never p.p.이다.
+검색|한 적이 있다, 해 본 적, 경험, 현재완료
+@진행형 (be + ~ing)|초급|progressive
+뜻|~하고 있다
+공식|be + 동사 ~ing
+조건|지금 하고 있는 동작이나 일시적인 상황, 가까운 미래의 예정에 쓴다.
+위치|술어
+예|They are discussing the budget now.|그들은 지금 예산을 논의하고 있다.
+예|I am meeting a client tomorrow.|나는 내일 고객을 만날 예정이다.
+부정|He isn't working today.|그는 오늘 일하고 있지 않다.
+과거|I was reading when you called.|네가 전화했을 때 나는 책을 읽고 있었다.
+예외|know, like, want, belong 같은 상태동사는 보통 진행형으로 쓰지 않는다.
+실수|I am knowing the answer.|I know the answer.|상태동사이므로 현재시제를 쓴다.
+문제|Please be quiet. The baby (　).|is sleeping|sleeps|slept|지금 자고 있는 중이므로 진행형이다.
+검색|하고 있다, 진행, 하는 중
+분석|진행형
+@비교급 + than|초급|comparison
+뜻|~보다 더 ~하다
+공식|형용사·부사 + er / more + 형용사 + than
+조건|짧은 말에는 er, 긴 말에는 more를 쓴다. 강조는 much, even, far를 비교급 앞에 둔다.
+위치|비교 대상 앞에 than
+예|This office is larger than the old one.|이 사무실은 예전 것보다 넓다.
+예|The test was much more difficult than I expected.|시험은 예상보다 훨씬 어려웠다.
+부정|Today is not as cold as yesterday.|오늘은 어제만큼 춥지 않다.
+예외|good–better, bad–worse, many/much–more, little–less는 불규칙하게 변한다.
+실수|He is more taller than me.|He is taller than me.|more와 er을 함께 쓰지 않는다.
+실수|This is very better.|This is much better.|비교급은 very가 아니라 much로 강조한다.
+문제|The second report was (　) useful than the first.|more|most|very|than이 있으므로 비교급이다.
+검색|보다, 비교, 더
+분석|비교급
+@must / have to / should|초급|obligation
+뜻|must, have to: ~해야 한다 / should: ~하는 것이 좋다
+공식|must / should + 동사원형, have to + 동사원형
+조건|must는 말하는 사람의 강한 의무, have to는 규칙이나 사정, should는 충고이다.
+위치|동사 앞
+예|You must wear a helmet here.|여기서는 안전모를 써야 한다.
+예|I have to finish this by Friday.|나는 금요일까지 이것을 끝내야 한다.
+과거|We had to wait for an hour.|우리는 한 시간을 기다려야 했다.
+예외|don't have to는 '~할 필요가 없다', must not은 '~하면 안 된다'로 뜻이 전혀 다르다.
+유사|must (추측)|He must be tired.는 '피곤한 것이 틀림없다'라는 강한 추측이다.
+실수|She musts go now.|She must go now.|조동사에는 s를 붙이지 않고 뒤에 동사원형을 쓴다.
+문제|You (　) pay now. You can pay later.|don't have to|must not|have to|나중에 내도 되므로 '~할 필요가 없다'이다.
+검색|해야 한다, 의무, 할 필요가 없다
+@must not / be not allowed to|초급|prohibition
+뜻|~하면 안 된다
+공식|must not + 동사원형 / be not allowed to + 동사원형
+조건|must not은 강한 금지이다. 안내문에서는 No smoking, Do not enter처럼 쓴다.
+위치|동사 앞
+예|You must not share your password.|비밀번호를 공유하면 안 된다.
+예|Visitors are not allowed to take photos.|방문객은 사진을 찍으면 안 된다.
+유사|don't have to|don't have to는 금지가 아니라 '~할 필요가 없다'이다.
+실수|You must not to smoke here.|You must not smoke here.|must not 뒤에는 동사원형이 온다.
+문제|Employees are not (　) to use personal phones here.|allowed|let|made|be allowed to는 '~하도록 허락되다'이다.
+검색|하면 안 된다, 금지, 해서는 안 된다
+@can / be able to|초급|ability
+뜻|~할 수 있다
+공식|can + 동사원형 / be able to + 동사원형
+조건|can은 능력·가능·허락, be able to는 능력을 말하며 다른 조동사나 완료형과 함께 쓸 수 있다.
+위치|동사 앞
+예|She can speak three languages.|그녀는 세 언어를 할 수 있다.
+예|You will be able to finish it soon.|너는 곧 그것을 끝낼 수 있을 것이다.
+부정|I can't open this file.|이 파일을 열 수 없다.
+의문|Can I use this seat?|이 자리를 써도 됩니까?
+예외|과거의 어느 한 번 해낸 일에는 could보다 was able to를 쓴다.
+실수|You will can finish it.|You will be able to finish it.|조동사 두 개를 이어 쓸 수 없다.
+문제|After an hour, we (　) to fix the printer.|were able|could|can|to가 있고 한 번 해낸 일이므로 were able이다.
+검색|할 수 있다, 가능, 능력, 해도 된다
+@may / might|중급|possibility
+뜻|~일지도 모른다
+공식|may / might + 동사원형 / 과거의 추측: may / might have p.p.
+조건|확신이 없는 추측이다. might가 조금 더 약하거나 조심스럽다.
+위치|동사 앞
+예|He might be late because of the traffic.|교통 때문에 그가 늦을지도 모른다.
+예|She may have forgotten the meeting.|그녀는 회의를 잊었을지도 모른다.
+부정|The store may not be open today.|가게가 오늘 열지 않았을지도 모른다.
+유사|maybe|maybe는 '아마'라는 부사로 문장 앞에 온다. may be와 띄어쓰기가 다르다.
+실수|He might comes late.|He might come late.|조동사 뒤에는 동사원형을 쓴다.
+문제|Take an umbrella. It (　) rain this afternoon.|might|must to|has|비가 올 가능성을 말한다.
+검색|일지도 모른다, 아마, 추측, 가능성
+@because / because of|초급|reason
+뜻|~때문에
+공식|because + 주어 + 동사 / because of + 명사
+조건|직접적인 이유를 말한다. since와 as는 상대도 아는 이유에 쓴다.
+위치|주절의 앞이나 뒤
+예|We stayed home because it was raining.|비가 와서 우리는 집에 있었다.
+예|The flight was delayed because of heavy snow.|폭설 때문에 비행기가 지연되었다.
+유사|due to|due to는 because of와 비슷하며 격식 있는 글에서 자주 쓴다.
+실수|The flight was delayed because heavy snow.|The flight was delayed because of heavy snow.|명사만 올 때는 of가 필요하다.
+문제|The game was canceled (　) the storm.|because of|because|although|뒤에 명사만 있으므로 because of이다.
+검색|때문에, 이유, 왜냐하면
+분석|접속사 because
+@in order to / so that|중급|purpose
+뜻|~하기 위해, ~하도록
+공식|(in order) to + 동사원형 / so that + 주어 + can / will + 동사원형
+조건|주어가 같으면 to부정사, 다르면 so that을 쓴다.
+위치|주절의 앞이나 뒤
+예|She studies every day to pass the exam.|그녀는 시험에 합격하기 위해 매일 공부한다.
+예|Speak slowly so that everyone can understand.|모두 이해할 수 있도록 천천히 말하세요.
+부정|He left early in order not to be late.|그는 늦지 않기 위해 일찍 떠났다.
+유사|for + ~ing|for + ~ing는 물건의 용도에 쓴다. a knife for cutting bread(빵을 자르는 칼).
+실수|She studies for pass the exam.|She studies to pass the exam.|목적은 for + 동사원형이 아니라 to부정사로 쓴다.
+문제|I wrote it down (　) I would not forget it.|so that|in order to|because of|뒤에 주어와 동사가 있으므로 so that이다.
+검색|하기 위해, 위해서, 하도록, 목적
+@get / become + 형용사 (변화)|중급|change
+뜻|~하게 되다, ~해지다
+공식|get / become / grow + 형용사 / come to + 동사원형
+조건|상태의 변화를 말한다. get은 회화, become은 글에서 자주 쓴다.
+위치|술어
+예|It is getting darker outside.|밖이 점점 어두워지고 있다.
+예|I came to understand her decision.|나는 그녀의 결정을 이해하게 되었다.
+부정|He doesn't smoke any more.|그는 이제 담배를 피우지 않는다.
+유사|used to|used to는 '(예전에는) ~하곤 했다'로 지금은 달라졌음을 나타낸다.
+실수|I became to like coffee.|I came to like coffee.|'~하게 되다' 뒤에 동사가 오면 come to를 쓴다.
+문제|After the meeting, we (　) to know each other.|came|became|were|come to know는 '알게 되다'이다.
+검색|하게 되다, 변화, 해지다, 점점
+@while / 동시 동작|중급|simultaneous
+뜻|~하는 동안, ~하면서
+공식|while + 주어 + 동사 / while + ~ing (주어가 같을 때)
+조건|두 일이 같은 시간에 일어난다. '~인 반면'이라는 대조의 뜻도 있다.
+위치|주절의 앞이나 뒤
+예|Someone called while you were out.|네가 나가 있는 동안 누가 전화했다.
+예|Don't look at your phone while walking.|걸으면서 휴대폰을 보지 마라.
+유사|during|during 뒤에는 절이 아니라 명사가 온다. during the meeting(회의 동안).
+실수|He fell asleep during he was reading.|He fell asleep while he was reading.|절 앞에는 while을 쓴다.
+문제|I listen to music (　) I cook.|while|during|for|뒤에 주어와 동사가 있으므로 while이다.
+검색|하면서, 하는 동안, 동시에
+분석|접속사 while
+@despite / in spite of|중급|despite
+뜻|~에도 불구하고
+공식|despite / in spite of + 명사 / ~ing
+조건|뒤에 절이 올 수 없다. 절을 쓰려면 despite the fact that을 쓴다.
+위치|주절의 앞이나 뒤
+예|Despite the heavy rain, many people came.|폭우에도 불구하고 많은 사람이 왔다.
+예|In spite of being tired, she finished the work.|피곤한데도 불구하고 그녀는 일을 끝냈다.
+유사|although|although 뒤에는 주어와 동사가 온다.
+실수|Despite of the rain, they came.|Despite the rain, they came.|despite 뒤에는 of를 쓰지 않는다.
+문제|(　) the delay, the project was successful.|Despite|Although|Even though|뒤에 명사만 있으므로 전치사 Despite이다.
+검색|에도 불구하고, 불구하고, 비록
+@seem / look like|중급|seem
+뜻|~인 것 같다, ~해 보인다
+공식|seem + (to be) 형용사 / seem to + 동사원형 / look + 형용사 / look like + 명사
+조건|보이는 것이나 느낌을 바탕으로 한 추측이다.
+위치|술어
+예|He seems to know the answer.|그는 답을 아는 것 같다.
+예|You look tired today.|너 오늘 피곤해 보인다.
+부정|She doesn't seem happy with the result.|그녀는 결과에 만족하지 않는 것 같다.
+유사|as if|as if는 '마치 ~인 것처럼'으로 뒤에 절이 온다.
+실수|You look like tired.|You look tired.|형용사 앞에는 like를 쓰지 않는다.
+문제|The new system (　) to work well.|seems|looks like|sounds like|뒤에 to부정사가 올 수 있는 것은 seem이다.
+검색|인 것 같다, 처럼, 보인다, 추측
+@so ~ that|중급|extent
+뜻|너무 ~해서 ~하다, ~할 정도로 ~하다
+공식|so + 형용사/부사 + that + 절 / such + (a) + 형용사 + 명사 + that + 절
+조건|정도와 그 결과를 함께 말한다.
+위치|형용사·부사 앞에 so
+예|I was so tired that I couldn't walk.|나는 걷지 못할 정도로 피곤했다.
+예|It was such a good book that I read it twice.|아주 좋은 책이어서 두 번 읽었다.
+유사|too ~ to|too ~ to는 '너무 ~해서 ~할 수 없다'이다. too tired to walk.
+실수|It was so good book that I read it twice.|It was such a good book that I read it twice.|명사가 있으면 such를 쓴다.
+문제|The box was (　) heavy that nobody could lift it.|so|such|very|형용사 뒤에 that절이 이어지므로 so이다.
+검색|할 정도로, 너무 해서, 정도, 만큼
+@관계대명사 who / which / that|중급|modifier
+뜻|~하는 / ~한 + 명사
+공식|명사 + who(사람) / which(사물) / that + (주어) + 동사
+조건|한국어와 반대로 꾸미는 절이 명사 뒤에 온다. 목적격 관계대명사는 생략할 수 있다.
+위치|꾸밈을 받는 명사 바로 뒤
+예|The woman who called you is my sister.|너에게 전화한 여자는 내 여동생이다.
+예|The book I bought yesterday is interesting.|어제 산 책은 재미있다.
+예외|쉼표 뒤에서 설명을 덧붙일 때는 that을 쓰지 않고 which나 who를 쓴다.
+유사|what|what은 '~하는 것'으로 앞에 명사가 없다.
+실수|The man which lives here is a doctor.|The man who lives here is a doctor.|사람에게는 who를 쓴다.
+실수|The book that I bought it is good.|The book that I bought is good.|관계대명사가 목적어이므로 it을 다시 쓰지 않는다.
+문제|This is the company (　) makes small robots.|that|who|what|사물이 앞에 있고 주어 역할을 하므로 that이다.
+검색|관형절, 관계절, 꾸미다, 수식, 관계대명사
+분석|관계사, 관계대명사 생략
+@as soon as|중급|as-soon-as
+뜻|~하자마자
+공식|as soon as + 주어 + 동사 / on + ~ing
+조건|미래의 일이라도 as soon as 뒤에는 현재시제를 쓴다.
+위치|주절의 앞이나 뒤
+예|I will call you as soon as I get home.|집에 도착하자마자 전화할게.
+예|On hearing the news, she started to cry.|그 소식을 듣자마자 그녀는 울기 시작했다.
+유사|no sooner ~ than|No sooner had I left than it rained.처럼 쓰는 격식 있는 표현이다.
+실수|I will call you as soon as I will get home.|I will call you as soon as I get home.|시간을 나타내는 절에서는 현재시제가 미래를 대신한다.
+문제|We will start as soon as he (　).|arrives|will arrive|arrived|시간의 부사절에서는 현재시제를 쓴다.
+검색|하자마자, 바로, 곧
+@even|중급|even
+뜻|~조차, 심지어 ~도
+공식|even + 강조할 말 / not even
+조건|뜻밖의 극단적인 예를 강조한다.
+위치|강조할 말 바로 앞. 동사를 강조할 때는 일반동사 앞, be동사·조동사 뒤
+예|Even children can understand this book.|아이들조차 이 책을 이해할 수 있다.
+예|He didn't even say goodbye.|그는 작별 인사조차 하지 않았다.
+예외|비교급 앞의 even은 '훨씬 더'라는 강조이다. even better(훨씬 더 좋은).
+유사|even though|even though는 '비록 ~이지만'이라는 접속사이다.
+실수|Even he is rich, he is not happy.|Even though he is rich, he is not happy.|절을 이끌려면 though가 필요하다.
+문제|She was so busy that she couldn't (　) eat lunch.|even|ever|yet|점심조차 먹지 못했다는 강조이다.
+검색|조차, 마저, 심지어
+@even if|중급|even-if
+뜻|설령 ~하더라도
+공식|even if + 주어 + 동사, 주절
+조건|사실인지 모르거나 가상의 상황이며, 그래도 결과가 같음을 말한다.
+위치|주절의 앞이나 뒤
+예|Even if it rains, the game will be held.|설령 비가 오더라도 경기는 열릴 것이다.
+예|I wouldn't sell it even if you paid me double.|두 배를 준다 해도 나는 그것을 팔지 않을 것이다.
+유사|even though|even though는 이미 사실인 일에 쓴다.
+실수|Even if it is raining now, so I will go.|Even if it is raining now, I will go.|주절 앞에 so를 넣지 않는다.
+문제|I will finish this today (　) it takes all night.|even if|unless|because of|밤을 새우더라도 끝내겠다는 양보이다.
+검색|설령, 하더라도, 해도, 비록
+@have already p.p. (완료)|중급|completion
+뜻|(이미) ~했다, ~해 버렸다
+공식|have / has + already / just / yet + p.p.
+조건|끝난 일이 현재와 이어져 있을 때 쓴다. already는 긍정문, yet은 부정문과 의문문에 쓴다.
+위치|already와 just는 have와 p.p. 사이, yet은 문장 끝
+예|I have already sent the email.|나는 이미 이메일을 보냈다.
+예|She has just arrived at the office.|그녀는 방금 사무실에 도착했다.
+부정|They haven't finished the work yet.|그들은 아직 일을 끝내지 못했다.
+의문|Have you eaten lunch yet?|점심 벌써 먹었습니까?
+유사|과거시제|과거시제는 언제 했는지에, 현재완료는 지금의 결과에 초점이 있다.
+실수|I have already sent it yesterday.|I sent it yesterday.|과거 시점과 현재완료를 함께 쓰지 않는다.
+문제|The train has (　) left. We are too late.|already|yet|ago|긍정문의 '이미'는 already이다.
+검색|했다, 완료, 이미, 벌써, 아직, 현재완료
+분석|현재완료
+@unless / only if|중급|only-if
+뜻|unless: ~하지 않으면 / only if: ~해야만
+공식|unless + 주어 + 동사 (= if ~ not) / only if + 주어 + 동사
+조건|unless 자체에 부정의 뜻이 있으므로 not을 또 쓰지 않는다.
+위치|주절의 앞이나 뒤
+예|We will be late unless we leave now.|지금 떠나지 않으면 늦을 것이다.
+예|You can enter only if you have a ticket.|표가 있어야만 들어갈 수 있다.
+예외|Only if가 문장 첫머리에 오면 주절의 주어와 조동사의 순서가 바뀐다.
+유사|if only|if only는 '~라면 좋을 텐데'라는 소망이다. 단어 순서에 주의한다.
+실수|Unless you don't hurry, you will be late.|Unless you hurry, you will be late.|unless에 이미 부정이 들어 있다.
+문제|You can't get a refund (　) you have a receipt.|unless|if|because|영수증이 없으면 환불받을 수 없다는 뜻이다.
+검색|해야만, 하지 않으면, 비로소
+분석|접속사 unless
+@관사 a / an / the|초급|
+뜻|a, an: (정해지지 않은) 하나의 / the: (서로 아는) 그
+공식|a + 자음 소리 / an + 모음 소리 / the + 명사 / 무관사
+조건|처음 말하는 셀 수 있는 단수 명사에는 a/an, 이미 말했거나 하나뿐인 것에는 the를 쓴다. 일반적인 복수·불가산명사에는 관사를 쓰지 않는다.
+위치|명사(또는 그 앞의 형용사) 앞
+예|I bought a book. The book is about history.|나는 책 한 권을 샀다. 그 책은 역사에 관한 것이다.
+예|She waited for an hour.|그녀는 한 시간을 기다렸다.
+예외|철자가 아니라 소리로 정한다. an hour, a university.
+실수|He is engineer.|He is an engineer.|직업을 나타내는 단수 명사에는 a/an이 필요하다.
+실수|I like the music. (음악 일반을 말할 때)|I like music.|일반적인 불가산명사에는 관사를 붙이지 않는다.
+문제|It took (　) hour to get there.|an|a|the an|hour는 모음 소리로 시작하므로 an이다.
+검색|관사, 정관사, 부정관사
+@가주어 it / There + be|중급|
+뜻|It is ~ to: ~하는 것은 ~하다 / There is: ~이 있다
+공식|It + be + 형용사 (+ for 사람) + to 동사원형 / There + be + 명사
+조건|긴 주어를 뒤로 보내고 앞에 it을 둔다. There is 구문의 동사는 뒤의 명사에 맞춘다.
+위치|문장 첫머리
+예|It is important to check the data.|자료를 확인하는 것은 중요하다.
+예|There are three meeting rooms on this floor.|이 층에는 회의실이 세 개 있다.
+의문|Is there a pharmacy near here?|이 근처에 약국이 있습니까?
+예외|kind, nice, careless처럼 사람의 성질이면 for가 아니라 of를 쓴다. It was kind of you to help.
+실수|There is many problems.|There are many problems.|뒤의 명사가 복수이면 are를 쓴다.
+문제|It is difficult (　) me to wake up early.|for|of|to|to부정사의 의미상 주어는 for로 나타낸다.
+검색|가주어, 이 있다, 하는 것은
+분석|There + be 구문
+@to부정사와 동명사|중급|
+뜻|동사 뒤의 '~하는 것(을)'
+공식|want / decide / plan / hope + to 동사원형, enjoy / finish / avoid / mind + ~ing
+조건|to부정사는 앞으로 할 일, 동명사는 이미 하고 있거나 한 일에 쓰이는 경향이 있지만 동사별로 외워야 한다.
+위치|동사의 목적어 자리
+예|We decided to change the schedule.|우리는 일정을 바꾸기로 결정했다.
+예|I enjoy reading at night.|나는 밤에 책 읽는 것을 즐긴다.
+예외|remember to do는 '~할 것을 기억하다', remember doing은 '~한 것을 기억하다'로 뜻이 달라진다.
+유사|전치사 + ~ing|전치사 뒤에는 동명사를 쓴다. look forward to seeing you의 to도 전치사이다.
+실수|I finished to write the report.|I finished writing the report.|finish 뒤에는 동명사가 온다.
+문제|We are planning (　) a new branch.|to open|opening of|opened|plan 뒤에는 to부정사가 온다.
+검색|하는 것, 부정사, 동명사
+분석|to부정사

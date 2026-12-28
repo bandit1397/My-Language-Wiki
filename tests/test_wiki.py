@@ -130,6 +130,14 @@ def test_similar_pages_and_conflicting_sentences():
     assert compare.report([]) == ([], [])
 
 
+def test_unrelated_english_pages_are_not_similar():
+    from mlw.study import reading
+    pages = [{"id": i, "title": p["title"], "body": " ".join(s for s, _ in p["sentences"])} for i, p in enumerate(reading.builtin())]
+    assert compare.report(pages) == ([], [])
+    copy = {"id": 99, "title": "사본", "body": pages[4]["body"] + " One more sentence was added."}
+    assert [(a["id"], b["id"]) for a, b, _ in compare.similar([*pages, copy])] == [(4, 99)]
+
+
 # ---- 자동 문서 ---------------------------------------------------------
 def test_words_become_linked_pages(db, real):
     for language, word in (("ja", "学校"), ("ja", "学生"), ("zh", "学生"), ("en", "postpone")):

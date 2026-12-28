@@ -226,7 +226,8 @@ def _grammar(a: Analysis, parts: list[str], words: Dictionary) -> None:
         i = text.find(first)
         if i >= 0:
             second = next((s for s in seconds if text.find(s, i + len(first)) >= 0), "")
-            if second or len(first) > 1:
+            # 只有五公里 의 只有 는 '겨우'이다. 才 가 있을 때만 접속 표현으로 본다
+            if second or (len(first) > 1 and first != "只有"):
                 a.add("접속 표현", f"{first}……{second}" if second else first, meaning)
     predicates = [t.surface for t in a.tokens if t.pos == "동사"]
     if re.search(r"[去来到][^，。？！]*[去来买看学吃喝找玩做见]", text) and len(predicates) > 1 and any(v in ("去", "来", "到") for v in predicates[:-1]):

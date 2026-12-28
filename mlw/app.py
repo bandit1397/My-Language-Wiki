@@ -23,6 +23,7 @@ def self_test(report: Path) -> int:
     from .ui import theme
     from .ui.main_window import MainWindow
 
+    from .study import grammar as grammar_data, reading
     from .wiki.semantic import LowMemory
     lines, failed, skipped = [], False, False
 
@@ -66,6 +67,7 @@ def self_test(report: Path) -> int:
         check("글자 인식 (네 언어)", _ocr_works)
         check("PDF 읽기", lambda: _pdf_works(Path(tmp)))
         check("뜻으로 찾기", _meaning_works)
+        check("문법 자료와 내장 지문", lambda: len(grammar_data.search("하면 할수록")) >= 3 and len(reading.builtin()) >= 12)
         check("단어장 등록·삭제", lambda: db.add_vocabulary(words.entry(1), "뜻") and (db.delete_vocabulary(1) or not db.vocabulary()))
         check("외부 네트워크 차단", blocked)
         families = set(QFontDatabase.families())
