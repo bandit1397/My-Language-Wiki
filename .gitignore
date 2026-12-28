@@ -1,0 +1,19 @@
+# 가상환경·빌드 산출물
+.venv/
+build/
+dist/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# 실제 사용자 데이터는 절대 커밋하지 않는다
+MyLanguageWikiData/
+*.db
+*.db-*
+*.sqlite*
+*.log
+portable.txt
+
+# 비밀·개인 설정
+.env*
+.claude/settings.local.json

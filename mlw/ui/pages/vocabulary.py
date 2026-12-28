@@ -1,0 +1,97 @@
+from __future__ import annotations
+
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QFont
+from PySide6.QtWidgets import QAbstractItemView, QHBoxLayout, QHeaderView, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget
+
+from ...db.database import LANGUAGES
+from ..common import button, confirm, label, language_combo
+from ..theme import FONTS, Display
+
+MEMO = 4
+
+
+class VocabularyPage(QWidget):
+    entry_requested = Signal(int)
+    message = Signal(str)
+
+    def __init__(self, db, display: Display):
+        super().__init__()
+        self.db, self.display, self._loading = db, display, False
+        self.filter = language_combo()
+        self.filter.currentIndexChanged.connect(self.refresh)
+        self.count = label("", "muted")
+        self.table = QTableWidget(0, 6)
+        self.table.setHorizontalHeaderLabels(["단어", "발음", "뜻", "언어", "메모 (눌러서 입력)", "등록일"])
+        self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.table.verticalHeader().hide()
+        header = self.table.horizontalHeader()
+        header.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
+        header.setSectionResizeMode(MEMO, QHeaderView.ResizeMode.Stretch)
+        self.table.setEditTriggers(QAbstractItemView.EditTrigger.AllEditTriggers)
+        self.table.itemChanged.connect(self._edited)
+        self.table.itemSelectionChanged.connect(self._update_buttons)
+        self.open_button = button("사전에서 보기", self.open_entry)
+        self.delete_button = button("선택한 단어 삭제", self.delete)
+
+        bar = QHBoxLayout()
+        bar.addWidget(self.filter)
+        bar.addWidget(self.count, 1)
+        bar.addWidget(self.open_button)
+        bar.addWidget(self.delete_button)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(20, 16, 20, 20)
+        layout.addWidget(label("개인 단어장", "title"))
+        layout.addLayout(bar)
+        layout.addWidget(self.table, 1)
+
+    def refresh(self) -> None:
+        rows = self.db.vocabulary(self.filter.currentData())
+        self._loading = True
+        self.table.setRowCount(len(rows))
+        for r, v in enumerate(rows):
+            reading = v["reading"] if self.display.show_reading else ""
+            values = (v["headword"], reading, v["meaning_ko"], LANGUAGES.get(v["language"], ""), v["memo"],
+                      v["created_at"][:10])
+            for col, value in enumerate(values):
+                item = QTableWidgetItem(value)
+                if col == 0:
+                    font = QFont()
+                    font.setFamilies(FONTS[v["language"]])
+                    item.setFont(font)
+                    item.setData(Qt.ItemDataRole.UserRole, v)
+                if col != MEMO:
+                    item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
+                self.table.setItem(r, col, item)
+        self._loading = False
+        self.count.setText(f"{len(rows)}개" if rows else "등록한 단어가 없습니다. 사전에서 '단어장에 추가'를 누르세요.")
+        self._update_buttons()
+
+    def selected(self) -> list[dict]:
+        rows = sorted({i.row() for i in self.table.selectedIndexes()})
+        return [self.table.item(r, 0).data(Qt.ItemDataRole.UserRole) for r in rows]
+
+    def _update_buttons(self) -> None:
+        if self._loading:
+            return
+        chosen = self.selected()
+        self.delete_button.setEnabled(bool(chosen))
+        self.open_button.setEnabled(len(chosen) == 1 and chosen[0]["entry_id"] is not None)
+
+    def _edited(self, item: QTableWidgetItem) -> None:
+        if not self._loading and item.column() == MEMO:
+            self.db.set_memo(self.table.item(item.row(), 0).data(Qt.ItemDataRole.UserRole)["id"], item.text())
+            self.message.emit("메모를 저장했습니다.")
+
+    def open_entry(self) -> None:
+        if (chosen := self.selected()) and chosen[0]["entry_id"]:
+            self.entry_requested.emit(chosen[0]["entry_id"])
+
+    def delete(self) -> None:
+        chosen = self.selected()
+        if chosen and confirm(self, "단어 삭제", f"단어 {len(chosen)}개를 단어장에서 삭제할까요?\n메모도 함께 삭제됩니다.", "삭제"):
+            for v in chosen:
+                self.db.delete_vocabulary(v["id"])
+            self.refresh()
+            self.message.emit(f"단어 {len(chosen)}개를 삭제했습니다.")

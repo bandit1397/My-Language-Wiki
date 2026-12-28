@@ -1,0 +1,16 @@
+My Language Wiki - 인터넷이 없는 컴퓨터에서 사용하기
+
+1. 압축을 푼 MyLanguageWiki 폴더 전체를 컴퓨터(예: D:\MyLanguageWiki)에 복사합니다.
+   실행 파일 하나만 복사하면 작동하지 않습니다.
+2. selftest.bat 을 두 번 눌러 "모든 항목 정상"이 나오는지 확인합니다.
+3. MyLanguageWiki.exe 를 실행합니다. 설치, 인터넷, 관리자 권한은 필요 없습니다.
+
+내 자료 위치
+- 기본: C:\Users\사용자이름\AppData\Local\MyLanguageWiki
+- USB에 자료까지 함께 두려면 처음 실행하기 전에 MyLanguageWiki.exe 옆에 portable.txt 라는
+  빈 파일을 만드세요. 자료가 그 옆의 MyLanguageWikiData 폴더에 저장됩니다.
+  이 방식에서는 프로그램 폴더를 지우면 내 자료도 지워집니다.
+- 자료는 암호화되지 않습니다. USB를 잃어버리지 않도록 주의하세요.
+
+새 버전으로 바꾸기
+- 프로그램을 끄고 프로그램 폴더만 새것으로 바꿉니다. MyLanguageWikiData 폴더는 지우지 마세요.

@@ -1,0 +1,264 @@
+from __future__ import annotations
+
+from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, QTimer, Signal
+from PySide6.QtGui import QColor, QKeySequence, QShortcut
+from PySide6.QtWidgets import (QApplication, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
+                               QMainWindow, QSplitter, QStackedWidget, QTextBrowser, QVBoxLayout, QWidget)
+
+from ..core import ollama
+from . import theme
+from .common import button, label, language_combo
+from .pages.dictionary import DictionaryPage
+from .pages.home import HomePage
+from .pages.planned import PlannedPage
+from .pages.sentence import SentencePage
+from .pages.settings import SettingsPage
+from .pages.vocabulary import VocabularyPage
+
+# (이름, 구현 단계, 예정 내용). 단계가 0이면 사용할 수 있는 메뉴
+MENU = [
+    ("홈", 0, ""),
+    ("통합사전", 0, ""),
+    ("문장 분석", 0, ""),
+    ("문법 백과사전", 6, "영어·일본어·중국어 문법 목차, 한국어로 문법 찾기, 세 언어 비교"),
+    ("한자사전", 2, "한국 훈음, 병음, 음독·훈독, 부수·획수, 신자체·간체·번체 비교"),
+    ("독해 학습", 6, "매일 언어별 지문 1편, 문장별 분석과 문제 5개"),
+    ("듣기 학습", 7, "문장별 듣기, 구간 반복, 속도 조절, 받아쓰기"),
+    ("말하기 학습", 7, "녹음, 쉐도잉, 원문과 발화 비교"),
+    ("작문 첨삭", 6, "작문 교정과 설명"),
+    ("개인 단어장", 0, ""),
+    ("복습 및 시험", 8, "간격 반복 복습, 플래시카드, 오답 복습"),
+    ("AI 개인 선생님", 6, "사전과 내 자료를 근거로 답하는 로컬 AI 대화"),
+    ("나의 지식 Wiki", 5, "Markdown 지식 문서, 양방향 링크, 변경 이력"),
+    ("자료 등록", 4, "PDF·Word·한글·이미지 등록, 문자 인식, 폴더 감시"),
+    ("지식 그래프", 5, "지식 문서의 연결 관계 보기"),
+    ("학습 통계", 8, "학습 시간, 취약 문법, 복습 예정량"),
+    ("환경설정", 0, ""),
+    ("보안 및 백업", 9, "자동 잠금, 암호화 저장, 암호화 백업과 복구"),
+]
+
+
+class _StatusSignals(QObject):
+    done = Signal(object)
+
+
+class _StatusTask(QRunnable):
+    def __init__(self, port: int, signals: _StatusSignals):
+        super().__init__()
+        self.port, self.signals = port, signals
+
+    def run(self) -> None:
+        self.signals.done.emit(ollama.check_status(self.port))
+
+
+class MainWindow(QMainWindow):
+    def __init__(self, db):
+        super().__init__()
+        self.db = db
+        self.display = theme.Display.from_settings(db.settings())
+        self.setWindowTitle("My Language Wiki")
+        self.setMinimumSize(900, 600)
+        available = QApplication.primaryScreen().availableGeometry()
+        self.resize(min(1320, available.width() - 40), min(820, available.height() - 60))
+        self._build()
+        self._shortcuts()
+        theme.apply(QApplication.instance(), self.display)
+        self._paint_menu()
+
+        self.pool = QThreadPool(self)
+        self.pool.setMaxThreadCount(1)
+        self.ai_signals = _StatusSignals(self)
+        self.ai_signals.done.connect(self._ai_status)
+        self.timer = QTimer(self)
+        self.timer.timeout.connect(self.check_ai)
+        self.timer.start(30_000)
+        self.check_ai()
+        self.go("홈")
+
+    # ---- 화면 구성 ----------------------------------------------------
+    def _build(self) -> None:
+        self.search_box = QLineEdit()
+        self.search_box.setPlaceholderText("단어, 뜻, 초성, 병음, 히라가나로 검색 (Ctrl+F)")
+        self.search_box.setClearButtonEnabled(True)
+        self.search_box.setMaxLength(200)
+        self.search_box.returnPressed.connect(self.run_search)
+        self.language = language_combo()
+        self.language.setCurrentIndex(max(0, self.language.findData(self.db.settings().get("language", ""))))
+        self.language.currentIndexChanged.connect(
+            lambda: self.db.set_setting("language", self.language.currentData()))
+        self.ai_button = button("로컬 AI: 확인 중", lambda: self.go("환경설정"), "flat")
+        self.theme_button = button("", self.toggle_theme, "flat")
+        self.theme_button.setToolTip("Ctrl+D")
+        self.side_button = button("정보 패널", self.toggle_side, "flat")
+        self.side_button.setToolTip("Ctrl+I")
+
+        top = QWidget()
+        top.setObjectName("topbar")
+        top.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
+        bar = QHBoxLayout(top)
+        bar.setContentsMargins(16, 10, 12, 10)
+        bar.setSpacing(8)
+        brand = QLabel("My Language Wiki")
+        brand.setObjectName("brand")
+        bar.addWidget(brand)
+        bar.addSpacing(16)
+        bar.addWidget(self.language)
+        bar.addWidget(self.search_box, 1)
+        bar.addWidget(button("검색", self.run_search, "primary"))
+        for b in (self.ai_button, self.side_button, self.theme_button):
+            bar.addWidget(b)
+
+        self.menu = QListWidget()
+        self.menu.setObjectName("sidebar")
+        self.menu.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        for name, stage, _ in MENU:
+            item = QListWidgetItem(name)
+            if stage:
+                item.setToolTip(f"{stage}단계에서 개발 예정")
+            self.menu.addItem(item)
+        self.menu.currentRowChanged.connect(self._page_changed)
+
+        self.home = HomePage(self.db)
+        self.dictionary = DictionaryPage(self.db, self.display)
+        self.sentence = SentencePage(self.db, self.display)
+        self.vocabulary = VocabularyPage(self.db, self.display)
+        self.settings = SettingsPage(self.db, self.display)
+        ready = {"홈": self.home, "통합사전": self.dictionary, "문장 분석": self.sentence,
+                 "개인 단어장": self.vocabulary, "환경설정": self.settings}
+        self.stack = QStackedWidget()
+        for name, stage, plan in MENU:
+            self.stack.addWidget(PlannedPage(name, stage, plan) if stage else ready[name])
+
+        self.side = QTextBrowser()
+        self.side.setObjectName("side")
+        self.side.setOpenLinks(False)
+        self.side.anchorClicked.connect(self.dictionary.handle_link)
+        self.side_wanted = self.db.settings().get("side_panel", "1") == "1"
+
+        self.home.search_requested.connect(self.search_for)
+        self.home.entry_requested.connect(self.open_entry)
+        self.dictionary.search_requested.connect(self.search_for)
+        self.dictionary.side_changed.connect(self.side.setHtml)
+        self.vocabulary.entry_requested.connect(self.open_entry)
+        self.settings.changed.connect(self.change_setting)
+        self.settings.check_ai.connect(self.check_ai)
+        for page in (self.dictionary, self.sentence, self.vocabulary, self.settings):
+            page.message.connect(lambda text: self.statusBar().showMessage(text, 5000))
+
+        self.split = QSplitter(Qt.Orientation.Horizontal)
+        self.split.setHandleWidth(1)
+        self.split.setChildrenCollapsible(False)
+        for w in (self.menu, self.stack, self.side):
+            self.split.addWidget(w)
+        self.split.setSizes([190, 860, 250])
+        self.split.setStretchFactor(0, 0)
+        self.split.setStretchFactor(1, 1)
+        self.split.setStretchFactor(2, 0)
+
+        root = QWidget()
+        layout = QVBoxLayout(root)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+        layout.addWidget(top)
+        layout.addWidget(self.split, 1)
+        self.setCentralWidget(root)
+        self.statusBar()
+
+    def _shortcuts(self) -> None:
+        for keys, action in (
+            ("Ctrl+F", self.focus_search), ("Ctrl+D", self.toggle_theme), ("Ctrl+I", self.toggle_side),
+            ("Ctrl+S", self._save), ("Ctrl+1", lambda: self.go("홈")), ("Ctrl+2", lambda: self.go("통합사전")),
+            ("Ctrl+3", lambda: self.go("문장 분석")), ("Ctrl+4", lambda: self.go("개인 단어장")),
+            ("Ctrl+,", lambda: self.go("환경설정")), ("F11", self._fullscreen),
+            ("Ctrl+=", lambda: self._zoom(1)), ("Ctrl++", lambda: self._zoom(1)), ("Ctrl+-", lambda: self._zoom(-1)),
+        ):
+            QShortcut(QKeySequence(keys), self, action)
+
+    # ---- 동작 ---------------------------------------------------------
+    def go(self, name: str) -> None:
+        self.menu.setCurrentRow(next(i for i, m in enumerate(MENU) if m[0] == name))
+
+    def _page_changed(self, row: int) -> None:
+        self.stack.setCurrentIndex(row)
+        self.stack.currentWidget().refresh()
+        self._update_side()
+
+    def _update_side(self) -> None:
+        on_dictionary = self.stack.currentWidget() is self.dictionary
+        self.side.setVisible(self.side_wanted and on_dictionary)
+        self.side_button.setEnabled(on_dictionary)
+
+    def focus_search(self) -> None:
+        self.search_box.setFocus()
+        self.search_box.selectAll()
+
+    def search_for(self, text: str) -> None:
+        self.search_box.setText(text)
+        self.run_search()
+
+    def run_search(self) -> None:
+        query = self.search_box.text().strip()
+        if not query:
+            return
+        language = self.language.currentData()
+        self.db.record_search(query, language)
+        self.dictionary.run_search(query, language)
+        self.go("통합사전")
+
+    def open_entry(self, entry_id: int) -> None:
+        self.dictionary.results.clear()
+        self.dictionary.status.setText("단어장에서 연 단어")
+        self.dictionary.show_entry(entry_id)
+        self.go("통합사전")
+
+    def _save(self) -> None:
+        if self.stack.currentWidget() is self.sentence:
+            self.sentence.save()
+
+    def _fullscreen(self) -> None:
+        self.showNormal() if self.isFullScreen() else self.showFullScreen()
+
+    def toggle_side(self) -> None:
+        self.side_wanted = not self.side_wanted
+        self.db.set_setting("side_panel", "1" if self.side_wanted else "0")
+        self._update_side()
+
+    def toggle_theme(self) -> None:
+        self.change_setting("theme", "light" if self.display.dark else "dark")
+
+    def _zoom(self, step: int) -> None:
+        self.change_setting("font_size", str(theme.clamp(str(self.display.font_size + step), 9, 20, 11)))
+
+    def change_setting(self, key: str, value: str) -> None:
+        self.db.set_setting(key, value)
+        if key == "ollama_port":
+            self.check_ai()
+            return
+        # 화면들이 같은 Display 객체를 공유하므로 내용만 바꾼다
+        self.display.__dict__.update(theme.Display.from_settings(self.db.settings()).__dict__)
+        theme.apply(QApplication.instance(), self.display)
+        self._paint_menu()
+        self.settings.sync()
+        self.stack.currentWidget().refresh()
+
+    def _paint_menu(self) -> None:
+        muted = QColor(self.display.colors.muted)
+        for i, (_, stage, _) in enumerate(MENU):
+            if stage:
+                self.menu.item(i).setForeground(muted)
+        self.theme_button.setText("밝은 모드" if self.display.dark else "다크 모드")
+
+    # ---- 로컬 AI 상태 (화면이 멈추지 않도록 별도 스레드에서 확인) ----
+    def check_ai(self) -> None:
+        if self.pool.activeThreadCount() == 0:
+            port = theme.clamp(self.db.settings().get("ollama_port"), 1024, 65535, ollama.DEFAULT_PORT)
+            self.pool.start(_StatusTask(port, self.ai_signals))
+
+    def _ai_status(self, status: ollama.OllamaStatus) -> None:
+        self.ai_button.setText(status.text)
+        self.settings.set_ai_status(status)
+
+    def closeEvent(self, event) -> None:
+        self.timer.stop()
+        self.pool.waitForDone(3000)
+        super().closeEvent(event)

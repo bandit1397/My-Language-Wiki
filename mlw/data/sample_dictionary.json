@@ -1,0 +1,852 @@
+{
+ "source": {
+  "name": "MLW 가상 샘플 사전",
+  "license": "프로젝트 자체 작성 (개발용 샘플, 외부 사전 미검증)",
+  "version": "1"
+ },
+ "entries": [
+  {
+   "id": "en-001",
+   "lang": "en",
+   "word": "apple",
+   "reading": "/ˈæpəl/",
+   "level": "기초",
+   "senses": [
+    {
+     "pos": "명사",
+     "ko": "사과",
+     "def": "a round fruit with red, green, or yellow skin"
+    }
+   ],
+   "examples": [
+    {
+     "text": "She eats an apple every morning.",
+     "ko": "그 사람은 매일 아침 사과를 한 개 먹는다."
+    }
+   ],
+   "related": [
+    "fruit"
+   ]
+  },
+  {
+   "id": "en-002",
+   "lang": "en",
+   "word": "negotiate",
+   "reading": "/nɪˈɡoʊʃieɪt/",
+   "level": "TOEIC 중급",
+   "senses": [
+    {
+     "pos": "동사",
+     "ko": "협상하다, 교섭하다",
+     "def": "to discuss something in order to reach an agreement"
+    }
+   ],
+   "examples": [
+    {
+     "text": "The two companies negotiated a new contract.",
+     "ko": "두 회사는 새 계약을 협상했다."
+    }
+   ],
+   "related": [
+    "contract",
+    "agreement"
+   ],
+   "note": "negotiate with + 상대 / negotiate + 계약·조건"
+  },
+  {
+   "id": "en-003",
+   "lang": "en",
+   "word": "contract",
+   "reading": "/ˈkɑːntrækt/",
+   "level": "TOEIC 중급",
+   "senses": [
+    {
+     "pos": "명사",
+     "ko": "계약, 계약서",
+     "def": "a formal written agreement"
+    },
+    {
+     "pos": "동사",
+     "ko": "수축하다, 계약하다",
+     "def": "to become smaller; to agree formally to do work"
+    }
+   ],
+   "examples": [
+    {
+     "text": "Please sign the contract by Friday.",
+     "ko": "금요일까지 계약서에 서명해 주세요."
+    }
+   ],
+   "synonym": [
+    "agreement"
+   ],
+   "related": [
+    "negotiate"
+   ],
+   "note": "동사는 뒤 음절에 강세: /kənˈtrækt/"
+  },
+  {
+   "id": "en-004",
+   "lang": "en",
+   "word": "agreement",
+   "reading": "/əˈɡriːmənt/",
+   "level": "TOEIC 기본",
+   "senses": [
+    {
+     "pos": "명사",
+     "ko": "합의, 동의, 협정",
+     "def": "a decision or arrangement made by two or more people"
+    }
+   ],
+   "examples": [
+    {
+     "text": "We finally reached an agreement.",
+     "ko": "우리는 마침내 합의에 도달했다."
+    }
+   ],
+   "synonym": [
+    "contract"
+   ],
+   "note": "reach an agreement (합의에 도달하다)"
+  },
+  {
+   "id": "en-005",
+   "lang": "en",
+   "word": "implement",
+   "reading": "/ˈɪmplɪment/",
+   "level": "TOEIC 고급",
+   "senses": [
+    {
+     "pos": "동사",
+     "ko": "시행하다, 실행하다",
+     "def": "to put a plan or system into operation"
+    },
+    {
+     "pos": "명사",
+     "ko": "도구, 기구",
+     "def": "a tool"
+    }
+   ],
+   "examples": [
+    {
+     "text": "The new policy will be implemented next month.",
+     "ko": "새 정책은 다음 달에 시행될 것이다."
+    }
+   ],
+   "synonym": [
+    "carry out"
+   ],
+   "note": "명사의 끝소리는 /-mənt/"
+  },
+  {
+   "id": "en-006",
+   "lang": "en",
+   "word": "available",
+   "reading": "/əˈveɪləbəl/",
+   "level": "TOEIC 기본",
+   "senses": [
+    {
+     "pos": "형용사",
+     "ko": "이용할 수 있는, 구할 수 있는, 시간이 있는",
+     "def": "able to be used, obtained, or reached"
+    }
+   ],
+   "examples": [
+    {
+     "text": "Is the meeting room available this afternoon?",
+     "ko": "오늘 오후에 회의실을 이용할 수 있나요?"
+    }
+   ],
+   "antonym": [
+    "unavailable"
+   ]
+  },
+  {
+   "id": "en-007",
+   "lang": "en",
+   "word": "deadline",
+   "reading": "/ˈdedlaɪn/",
+   "level": "TOEIC 기본",
+   "senses": [
+    {
+     "pos": "명사",
+     "ko": "마감일, 마감 시한",
+     "def": "the latest time by which something must be finished"
+    }
+   ],
+   "examples": [
+    {
+     "text": "We managed to meet the deadline.",
+     "ko": "우리는 가까스로 마감일을 맞췄다."
+    }
+   ],
+   "note": "meet a deadline (마감을 맞추다) / miss a deadline (마감을 놓치다)"
+  },
+  {
+   "id": "en-008",
+   "lang": "en",
+   "word": "reluctant",
+   "reading": "/rɪˈlʌktənt/",
+   "level": "TOEIC 고급",
+   "senses": [
+    {
+     "pos": "형용사",
+     "ko": "꺼리는, 마지못해 하는",
+     "def": "not willing to do something"
+    }
+   ],
+   "examples": [
+    {
+     "text": "He was reluctant to accept the offer.",
+     "ko": "그 사람은 그 제안을 받아들이기를 꺼렸다."
+    }
+   ],
+   "synonym": [
+    "unwilling"
+   ],
+   "antonym": [
+    "willing"
+   ],
+   "note": "be reluctant to + 동사원형"
+  },
+  {
+   "id": "en-009",
+   "lang": "en",
+   "word": "nevertheless",
+   "reading": "/ˌnevərðəˈles/",
+   "level": "TOEIC 고급",
+   "senses": [
+    {
+     "pos": "부사",
+     "ko": "그럼에도 불구하고, 그렇지만",
+     "def": "in spite of what has just been said"
+    }
+   ],
+   "examples": [
+    {
+     "text": "The project was difficult. Nevertheless, we finished it on time.",
+     "ko": "그 프로젝트는 어려웠다. 그럼에도 불구하고 우리는 제시간에 끝냈다."
+    }
+   ],
+   "synonym": [
+    "nonetheless",
+    "however"
+   ]
+  },
+  {
+   "id": "en-010",
+   "lang": "en",
+   "word": "put off",
+   "reading": "/ˌpʊt ˈɔːf/",
+   "level": "TOEIC 중급",
+   "senses": [
+    {
+     "pos": "구동사",
+     "ko": "미루다, 연기하다",
+     "def": "to delay something until a later time"
+    }
+   ],
+   "examples": [
+    {
+     "text": "Don't put off your homework until tomorrow.",
+     "ko": "숙제를 내일로 미루지 마라."
+    }
+   ],
+   "synonym": [
+    "postpone"
+   ],
+   "note": "뒤에 동사가 오면 동명사: put off doing"
+  },
+  {
+   "id": "en-011",
+   "lang": "en",
+   "word": "learn",
+   "reading": "/lɜːrn/",
+   "level": "기초",
+   "senses": [
+    {
+     "pos": "동사",
+     "ko": "배우다, 알게 되다",
+     "def": "to get knowledge or skill"
+    }
+   ],
+   "examples": [
+    {
+     "text": "I am learning three languages.",
+     "ko": "나는 세 가지 언어를 배우고 있다."
+    }
+   ],
+   "related": [
+    "study"
+   ]
+  },
+  {
+   "id": "en-012",
+   "lang": "en",
+   "word": "environment",
+   "reading": "/ɪnˈvaɪrənmənt/",
+   "level": "TOEIC 기본",
+   "senses": [
+    {
+     "pos": "명사",
+     "ko": "환경",
+     "def": "the natural world, or the conditions that surround someone"
+    }
+   ],
+   "examples": [
+    {
+     "text": "We must protect the environment.",
+     "ko": "우리는 환경을 보호해야 한다."
+    }
+   ]
+  },
+  {
+   "id": "ja-001",
+   "lang": "ja",
+   "word": "林檎",
+   "reading": "りんご",
+   "level": "기초",
+   "senses": [
+    {
+     "pos": "명사",
+     "ko": "사과",
+     "def": "バラ科の木になる果実"
+    }
+   ],
+   "examples": [
+    {
+     "text": "りんごを一つください。",
+     "ko": "사과를 하나 주세요."
+    }
+   ],
+   "note": "보통 가나로 りんご 또는 リンゴ로 쓴다."
+  },
+  {
+   "id": "ja-002",
+   "lang": "ja",
+   "word": "勉強",
+   "reading": "べんきょう",
+   "level": "N5",
+   "senses": [
+    {
+     "pos": "명사·する동사",
+     "ko": "공부",
+     "def": "学問や技術などを学ぶこと"
+    }
+   ],
+   "examples": [
+    {
+     "text": "毎日日本語を勉強しています。",
+     "reading": "まいにちにほんごをべんきょうしています。",
+     "ko": "매일 일본어를 공부하고 있습니다."
+    }
+   ],
+   "synonym": [
+    "学習"
+   ],
+   "note": "한국어 한자음은 '면강'이지만 뜻은 '공부'이다."
+  },
+  {
+   "id": "ja-003",
+   "lang": "ja",
+   "word": "学習",
+   "reading": "がくしゅう",
+   "level": "N3",
+   "senses": [
+    {
+     "pos": "명사·する동사",
+     "ko": "학습",
+     "def": "学んで身につけること"
+    }
+   ],
+   "examples": [
+    {
+     "text": "学習計画を立てる。",
+     "reading": "がくしゅうけいかくをたてる。",
+     "ko": "학습 계획을 세우다."
+    }
+   ],
+   "synonym": [
+    "勉強"
+   ]
+  },
+  {
+   "id": "ja-004",
+   "lang": "ja",
+   "word": "食べる",
+   "reading": "たべる",
+   "level": "N5",
+   "senses": [
+    {
+     "pos": "2그룹 동사·타동사",
+     "ko": "먹다",
+     "def": "食物を口に入れて飲み込む"
+    }
+   ],
+   "examples": [
+    {
+     "text": "朝ご飯を食べましたか。",
+     "reading": "あさごはんをたべましたか。",
+     "ko": "아침밥을 먹었습니까?"
+    }
+   ],
+   "synonym": [
+    "召し上がる(존경어)",
+    "いただく(겸양어)"
+   ]
+  },
+  {
+   "id": "ja-005",
+   "lang": "ja",
+   "word": "行く",
+   "reading": "いく",
+   "level": "N5",
+   "senses": [
+    {
+     "pos": "1그룹 동사·자동사",
+     "ko": "가다",
+     "def": "目的の場所へ移動する"
+    }
+   ],
+   "examples": [
+    {
+     "text": "来週、東京へ行きます。",
+     "reading": "らいしゅう、とうきょうへいきます。",
+     "ko": "다음 주에 도쿄에 갑니다."
+    }
+   ],
+   "antonym": [
+    "来る"
+   ],
+   "note": "て형은 예외적으로 行って(いって)이다."
+  },
+  {
+   "id": "ja-006",
+   "lang": "ja",
+   "word": "大丈夫",
+   "reading": "だいじょうぶ",
+   "level": "N5",
+   "senses": [
+    {
+     "pos": "な형용사",
+     "ko": "괜찮다, 문제없다",
+     "def": "危険や心配がないようす"
+    }
+   ],
+   "examples": [
+    {
+     "text": "体は大丈夫ですか。",
+     "reading": "からだはだいじょうぶですか。",
+     "ko": "몸은 괜찮습니까?"
+    }
+   ],
+   "note": "거절할 때 '괜찮습니다(필요 없습니다)'의 뜻으로도 쓴다."
+  },
+  {
+   "id": "ja-007",
+   "lang": "ja",
+   "word": "曖昧",
+   "reading": "あいまい",
+   "level": "N1",
+   "senses": [
+    {
+     "pos": "な형용사",
+     "ko": "애매하다, 모호하다",
+     "def": "はっきりしないようす"
+    }
+   ],
+   "examples": [
+    {
+     "text": "曖昧な返事をしないでください。",
+     "reading": "あいまいなへんじをしないでください。",
+     "ko": "애매한 대답을 하지 마세요."
+    }
+   ],
+   "antonym": [
+    "明確"
+   ]
+  },
+  {
+   "id": "ja-008",
+   "lang": "ja",
+   "word": "環境",
+   "reading": "かんきょう",
+   "level": "N3",
+   "senses": [
+    {
+     "pos": "명사",
+     "ko": "환경",
+     "def": "人や生物を取り巻く外界"
+    }
+   ],
+   "examples": [
+    {
+     "text": "環境を守ることが大切だ。",
+     "reading": "かんきょうをまもることがたいせつだ。",
+     "ko": "환경을 지키는 것이 중요하다."
+    }
+   ]
+  },
+  {
+   "id": "ja-009",
+   "lang": "ja",
+   "word": "経済",
+   "reading": "けいざい",
+   "level": "N3",
+   "senses": [
+    {
+     "pos": "명사",
+     "ko": "경제",
+     "def": "生産・分配・消費などの活動"
+    }
+   ],
+   "examples": [
+    {
+     "text": "日本の経済について調べる。",
+     "reading": "にほんのけいざいについてしらべる。",
+     "ko": "일본 경제에 대해 조사하다."
+    }
+   ]
+  },
+  {
+   "id": "ja-010",
+   "lang": "ja",
+   "word": "思い出す",
+   "reading": "おもいだす",
+   "level": "N3",
+   "senses": [
+    {
+     "pos": "1그룹 동사·타동사",
+     "ko": "생각해 내다, 떠올리다",
+     "def": "忘れていたことを心に浮かべる"
+    }
+   ],
+   "examples": [
+    {
+     "text": "彼の名前が思い出せない。",
+     "reading": "かれのなまえがおもいだせない。",
+     "ko": "그의 이름이 생각나지 않는다."
+    }
+   ],
+   "antonym": [
+    "忘れる"
+   ]
+  },
+  {
+   "id": "ja-011",
+   "lang": "ja",
+   "word": "コンピューター",
+   "reading": "コンピューター",
+   "level": "N5",
+   "senses": [
+    {
+     "pos": "명사",
+     "ko": "컴퓨터",
+     "def": "電子計算機"
+    }
+   ],
+   "examples": [
+    {
+     "text": "新しいコンピューターを買った。",
+     "reading": "あたらしいコンピューターをかった。",
+     "ko": "새 컴퓨터를 샀다."
+    }
+   ],
+   "synonym": [
+    "パソコン"
+   ]
+  },
+  {
+   "id": "ja-012",
+   "lang": "ja",
+   "word": "必ずしも",
+   "reading": "かならずしも",
+   "level": "N2",
+   "senses": [
+    {
+     "pos": "부사",
+     "ko": "반드시 ~인 것은 아니다",
+     "def": "(後に打ち消しを伴って)いつも…とは限らない"
+    }
+   ],
+   "examples": [
+    {
+     "text": "高い物が必ずしもいいとは限らない。",
+     "reading": "たかいものがかならずしもいいとはかぎらない。",
+     "ko": "비싼 물건이 반드시 좋은 것은 아니다."
+    }
+   ],
+   "note": "뒤에 항상 부정 표현이 온다."
+  },
+  {
+   "id": "zh-001",
+   "lang": "zh",
+   "word": "苹果",
+   "alt": "蘋果",
+   "reading": "píngguǒ",
+   "level": "HSK 기초",
+   "senses": [
+    {
+     "pos": "명사",
+     "ko": "사과"
+    }
+   ],
+   "examples": [
+    {
+     "text": "我想买三个苹果。",
+     "reading": "Wǒ xiǎng mǎi sān ge píngguǒ.",
+     "ko": "나는 사과 세 개를 사고 싶다."
+    }
+   ]
+  },
+  {
+   "id": "zh-002",
+   "lang": "zh",
+   "word": "学习",
+   "alt": "學習",
+   "reading": "xuéxí",
+   "level": "HSK 기초",
+   "senses": [
+    {
+     "pos": "동사",
+     "ko": "공부하다, 학습하다, 배우다"
+    },
+    {
+     "pos": "명사",
+     "ko": "공부, 학습"
+    }
+   ],
+   "examples": [
+    {
+     "text": "他每天学习两个小时汉语。",
+     "reading": "Tā měi tiān xuéxí liǎng ge xiǎoshí Hànyǔ.",
+     "ko": "그는 매일 중국어를 두 시간 공부한다."
+    }
+   ]
+  },
+  {
+   "id": "zh-003",
+   "lang": "zh",
+   "word": "环境",
+   "alt": "環境",
+   "reading": "huánjìng",
+   "level": "HSK 3급 추정",
+   "senses": [
+    {
+     "pos": "명사",
+     "ko": "환경"
+    }
+   ],
+   "examples": [
+    {
+     "text": "这里的环境很好。",
+     "reading": "Zhèlǐ de huánjìng hěn hǎo.",
+     "ko": "이곳의 환경은 매우 좋다."
+    }
+   ],
+   "related": [
+    "保护"
+   ]
+  },
+  {
+   "id": "zh-004",
+   "lang": "zh",
+   "word": "保护",
+   "alt": "保護",
+   "reading": "bǎohù",
+   "level": "HSK 4급 추정",
+   "senses": [
+    {
+     "pos": "동사",
+     "ko": "보호하다, 지키다"
+    }
+   ],
+   "examples": [
+    {
+     "text": "我们应该保护环境。",
+     "reading": "Wǒmen yīnggāi bǎohù huánjìng.",
+     "ko": "우리는 환경을 보호해야 한다."
+    }
+   ],
+   "related": [
+    "环境"
+   ]
+  },
+  {
+   "id": "zh-005",
+   "lang": "zh",
+   "word": "经济",
+   "alt": "經濟",
+   "reading": "jīngjì",
+   "level": "HSK 4급 추정",
+   "senses": [
+    {
+     "pos": "명사",
+     "ko": "경제"
+    }
+   ],
+   "examples": [
+    {
+     "text": "最近经济发展得很快。",
+     "reading": "Zuìjìn jīngjì fāzhǎn de hěn kuài.",
+     "ko": "최근 경제가 매우 빠르게 발전하고 있다."
+    }
+   ]
+  },
+  {
+   "id": "zh-006",
+   "lang": "zh",
+   "word": "虽然",
+   "alt": "雖然",
+   "reading": "suīrán",
+   "level": "HSK 3급 추정",
+   "senses": [
+    {
+     "pos": "접속사",
+     "ko": "비록 ~이지만"
+    }
+   ],
+   "examples": [
+    {
+     "text": "虽然很累，但是我很高兴。",
+     "reading": "Suīrán hěn lèi, dànshì wǒ hěn gāoxìng.",
+     "ko": "비록 피곤하지만 나는 기쁘다."
+    }
+   ],
+   "note": "보통 但是, 可是 등과 함께 쓴다."
+  },
+  {
+   "id": "zh-007",
+   "lang": "zh",
+   "word": "把",
+   "reading": "bǎ",
+   "level": "HSK 3급 추정",
+   "senses": [
+    {
+     "pos": "개사(전치사)",
+     "ko": "~을, ~를 (목적어를 동사 앞으로 옮김)"
+    },
+    {
+     "pos": "양사",
+     "ko": "자루, 개 (손잡이가 있는 물건)"
+    }
+   ],
+   "examples": [
+    {
+     "text": "请把门关上。",
+     "reading": "Qǐng bǎ mén guānshàng.",
+     "ko": "문을 닫아 주세요."
+    }
+   ],
+   "note": "把자문에서는 동사 뒤에 결과보어·방향보어·了 등이 필요하다."
+  },
+  {
+   "id": "zh-008",
+   "lang": "zh",
+   "word": "银行",
+   "alt": "銀行",
+   "reading": "yínháng",
+   "level": "HSK 3급 추정",
+   "senses": [
+    {
+     "pos": "명사",
+     "ko": "은행"
+    }
+   ],
+   "examples": [
+    {
+     "text": "银行几点开门？",
+     "reading": "Yínháng jǐ diǎn kāi mén?",
+     "ko": "은행은 몇 시에 문을 여나요?"
+    }
+   ],
+   "note": "行은 다음자이다. 여기서는 háng, '가다'의 뜻일 때는 xíng."
+  },
+  {
+   "id": "zh-009",
+   "lang": "zh",
+   "word": "觉得",
+   "alt": "覺得",
+   "reading": "juéde",
+   "level": "HSK 기초",
+   "senses": [
+    {
+     "pos": "동사",
+     "ko": "~라고 느끼다, ~라고 생각하다"
+    }
+   ],
+   "examples": [
+    {
+     "text": "我觉得这本书很有意思。",
+     "reading": "Wǒ juéde zhè běn shū hěn yǒu yìsi.",
+     "ko": "나는 이 책이 매우 재미있다고 생각한다."
+    }
+   ],
+   "synonym": [
+    "认为"
+   ]
+  },
+  {
+   "id": "zh-010",
+   "lang": "zh",
+   "word": "努力",
+   "reading": "nǔlì",
+   "level": "HSK 3급 추정",
+   "senses": [
+    {
+     "pos": "형용사",
+     "ko": "열심이다, 노력하다"
+    }
+   ],
+   "examples": [
+    {
+     "text": "只要努力，就能成功。",
+     "reading": "Zhǐyào nǔlì, jiù néng chénggōng.",
+     "ko": "노력하기만 하면 성공할 수 있다."
+    }
+   ]
+  },
+  {
+   "id": "zh-011",
+   "lang": "zh",
+   "word": "电脑",
+   "alt": "電腦",
+   "reading": "diànnǎo",
+   "level": "HSK 기초",
+   "senses": [
+    {
+     "pos": "명사",
+     "ko": "컴퓨터"
+    }
+   ],
+   "examples": [
+    {
+     "text": "我的电脑坏了。",
+     "reading": "Wǒ de diànnǎo huài le.",
+     "ko": "내 컴퓨터가 고장 났다."
+    }
+   ]
+  },
+  {
+   "id": "zh-012",
+   "lang": "zh",
+   "word": "越来越",
+   "alt": "越來越",
+   "reading": "yuèláiyuè",
+   "level": "HSK 3급 추정",
+   "senses": [
+    {
+     "pos": "부사",
+     "ko": "점점 더, 갈수록"
+    }
+   ],
+   "examples": [
+    {
+     "text": "天气越来越冷了。",
+     "reading": "Tiānqì yuèláiyuè lěng le.",
+     "ko": "날씨가 점점 더 추워진다."
+    }
+   ]
+  }
+ ]
+}

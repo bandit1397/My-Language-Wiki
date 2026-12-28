@@ -1,0 +1,117 @@
+"""프로그램 시작점."""
+
+from __future__ import annotations
+
+import sqlite3
+import sys
+import tempfile
+from pathlib import Path
+
+from .core import applog, netguard, paths
+
+
+def self_test(report: Path) -> int:
+    """설치된 컴퓨터에서 핵심 기능을 점검하고 결과를 파일로 남긴다. 사용자 자료는 건드리지 않는다."""
+    from PySide6.QtGui import QFontDatabase
+    from PySide6.QtWidgets import QApplication
+
+    from .core.search import search
+    from .db.database import Database
+    from .ui import theme
+    from .ui.main_window import MainWindow
+
+    lines, failed = [], False
+
+    def check(name: str, action) -> None:
+        nonlocal failed
+        try:
+            ok = bool(action())
+            detail = ""
+        except Exception as exc:  # 점검 항목 하나의 실패가 나머지를 막지 않게 한다
+            ok, detail = False, f" ({applog.describe(exc)})"
+        failed |= not ok
+        lines.append(f"[{'정상' if ok else '실패'}] {name}{detail}")
+
+    def blocked() -> bool:
+        import socket
+        try:
+            with socket.socket() as s:
+                s.settimeout(2)
+                s.connect(("192.0.2.1", 80))
+        except netguard.ExternalNetworkBlocked:
+            return True
+        return False
+
+    app = QApplication.instance() or QApplication(sys.argv[:1])
+    with tempfile.TemporaryDirectory() as tmp:
+        db = Database(Path(tmp) / "test.db")
+        check("사전 자료 읽기", lambda: db.load_sample_dictionary() > 0)
+        for name, query, expected in (("영어", "apple", "apple"), ("일본어", "べんきょう", "勉強"),
+                                      ("중국어 병음", "xuexi", "学习"), ("초성", "ㅎㄱ", "")):
+            check(f"검색: {name}", lambda q=query, x=expected: (h := search(db.conn, q)) and x in h[0].headword)
+        check("단어장 등록·삭제", lambda: db.add_vocabulary(1) and (db.delete_vocabulary(1) or not db.vocabulary()))
+        check("외부 네트워크 차단", blocked)
+        families = set(QFontDatabase.families())
+        for lang, name in (("ko", "한국어"), ("ja", "일본어"), ("zh", "중국어")):
+            check(f"{name} 글꼴", lambda x=lang: families & set(theme.FONTS[x][:-1]))
+
+        def window() -> bool:
+            w = MainWindow(db)
+            w.search_for("사과")
+            count = w.dictionary.results.count()
+            w.close()
+            app.processEvents()
+            return count >= 3
+        check("화면 만들기", window)
+        db.close()
+    lines.append("결과: " + ("실패한 항목이 있습니다." if failed else "모든 항목 정상"))
+    report.write_text("\n".join(lines) + "\n", encoding="utf-8-sig")
+    return 1 if failed else 0
+
+
+def main() -> int:
+    netguard.install()
+    if len(sys.argv) == 3 and sys.argv[1] == "--self-test":
+        report = Path(sys.argv[2])
+        try:
+            return self_test(report)
+        except Exception as exc:  # DLL 누락 등으로 점검을 시작하지 못한 경우도 알린다
+            report.write_text(f"결과: 점검을 시작하지 못했습니다. ({applog.describe(exc)})\n", encoding="utf-8-sig")
+            return 1
+
+    from PySide6.QtWidgets import QApplication, QMessageBox
+
+    from .db.database import Database
+    from .db.schema import NewerDatabaseError
+    from .ui.main_window import MainWindow
+
+    app = QApplication(sys.argv[:1])
+    app.setApplicationName("My Language Wiki")
+    app.setStyle("Fusion")
+
+    def on_error(kind, exc, tb) -> None:
+        if issubclass(kind, KeyboardInterrupt):
+            return
+        applog.log_exception(exc)
+        QMessageBox.warning(None, "오류", f"작업 중 오류가 발생했습니다.\n오류 기록: {paths.log_path()}")
+
+    sys.excepthook = on_error
+    try:
+        paths.ensure_dirs()
+        db = Database(paths.database_path())
+        db.load_sample_dictionary()
+    except NewerDatabaseError:
+        QMessageBox.critical(None, "시작할 수 없음",
+                             "자료가 더 새로운 버전의 프로그램에서 만들어졌습니다.\n최신 버전의 My Language Wiki로 열어 주세요.")
+        return 1
+    except (sqlite3.Error, OSError) as exc:
+        applog.log_exception(exc)
+        QMessageBox.critical(None, "시작할 수 없음",
+                             f"자료를 열 수 없습니다. 자료 파일은 변경하지 않았습니다.\n\n위치: {paths.database_path()}\n"
+                             "폴더의 쓰기 권한과 디스크 여유 공간을 확인해 주세요.")
+        return 1
+    window = MainWindow(db)
+    window.show()
+    code = app.exec()
+    db.close()
+    return code

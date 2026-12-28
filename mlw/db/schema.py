@@ -1,0 +1,138 @@
+"""데이터베이스 마이그레이션.
+
+규칙: 배포된 항목은 절대 고치지 않고 목록 끝에 새 항목만 추가한다.
+PRAGMA user_version 이 적용된 마이그레이션 개수이다.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+
+MIGRATIONS: list[str] = [
+    # 1: 1단계 기본 구조
+    """
+    CREATE TABLE languages (
+        code TEXT PRIMARY KEY,
+        name_ko TEXT NOT NULL
+    );
+    INSERT INTO languages VALUES ('ko','한국어'),('en','영어'),('ja','일본어'),('zh','중국어');
+
+    CREATE TABLE sources (
+        id INTEGER PRIMARY KEY,
+        name TEXT NOT NULL UNIQUE,
+        license TEXT NOT NULL,
+        kind TEXT NOT NULL CHECK (kind IN ('sample','dictionary','user','ai')),
+        version TEXT NOT NULL DEFAULT ''
+    );
+
+    CREATE TABLE dictionary_entries (
+        id INTEGER PRIMARY KEY,
+        source_id INTEGER NOT NULL REFERENCES sources(id) ON DELETE CASCADE,
+        external_id TEXT NOT NULL,
+        language TEXT NOT NULL REFERENCES languages(code),
+        headword TEXT NOT NULL,
+        alt_form TEXT NOT NULL DEFAULT '',
+        reading TEXT NOT NULL DEFAULT '',
+        level TEXT NOT NULL DEFAULT '',
+        note TEXT NOT NULL DEFAULT '',
+        UNIQUE (source_id, external_id)
+    );
+
+    CREATE TABLE word_senses (
+        id INTEGER PRIMARY KEY,
+        entry_id INTEGER NOT NULL REFERENCES dictionary_entries(id) ON DELETE CASCADE,
+        position INTEGER NOT NULL,
+        pos TEXT NOT NULL DEFAULT '',
+        meaning_ko TEXT NOT NULL,
+        definition TEXT NOT NULL DEFAULT '',
+        UNIQUE (entry_id, position)
+    );
+
+    CREATE TABLE example_sentences (
+        id INTEGER PRIMARY KEY,
+        entry_id INTEGER NOT NULL REFERENCES dictionary_entries(id) ON DELETE CASCADE,
+        position INTEGER NOT NULL,
+        text TEXT NOT NULL,
+        reading TEXT NOT NULL DEFAULT '',
+        translation_ko TEXT NOT NULL DEFAULT '',
+        UNIQUE (entry_id, position)
+    );
+
+    CREATE TABLE word_relations (
+        entry_id INTEGER NOT NULL REFERENCES dictionary_entries(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL CHECK (kind IN ('synonym','antonym','related')),
+        word TEXT NOT NULL,
+        PRIMARY KEY (entry_id, kind, word)
+    ) WITHOUT ROWID;
+
+    -- 검색 키: 위 표에서 언제든 다시 만들 수 있는 파생 데이터
+    CREATE TABLE search_keys (
+        id INTEGER PRIMARY KEY,
+        entry_id INTEGER NOT NULL REFERENCES dictionary_entries(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL CHECK (kind IN ('word','reading','pinyin','meaning','choseong')),
+        key TEXT NOT NULL
+    );
+    CREATE INDEX idx_search_keys_key ON search_keys(key);
+    CREATE INDEX idx_search_keys_entry ON search_keys(entry_id);
+    CREATE VIRTUAL TABLE search_fts USING fts5(
+        key, content='search_keys', content_rowid='id', tokenize='trigram'
+    );
+    CREATE TRIGGER search_keys_ai AFTER INSERT ON search_keys BEGIN
+        INSERT INTO search_fts(rowid, key) VALUES (new.id, new.key);
+    END;
+    CREATE TRIGGER search_keys_ad AFTER DELETE ON search_keys BEGIN
+        INSERT INTO search_fts(search_fts, rowid, key) VALUES ('delete', old.id, old.key);
+    END;
+
+    -- 단어장은 사전이 교체·삭제되어도 남도록 표시 내용을 복사해 둔다
+    CREATE TABLE vocabulary (
+        id INTEGER PRIMARY KEY,
+        entry_id INTEGER REFERENCES dictionary_entries(id) ON DELETE SET NULL,
+        language TEXT NOT NULL REFERENCES languages(code),
+        headword TEXT NOT NULL,
+        reading TEXT NOT NULL DEFAULT '',
+        meaning_ko TEXT NOT NULL DEFAULT '',
+        memo TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL,
+        UNIQUE (language, headword, reading)
+    );
+
+    CREATE TABLE search_history (
+        id INTEGER PRIMARY KEY,
+        query TEXT NOT NULL,
+        language TEXT NOT NULL DEFAULT '',
+        count INTEGER NOT NULL DEFAULT 1,
+        searched_at TEXT NOT NULL,
+        UNIQUE (query, language)
+    );
+
+    CREATE TABLE saved_texts (
+        id INTEGER PRIMARY KEY,
+        language TEXT REFERENCES languages(code),
+        original TEXT NOT NULL,
+        created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE settings (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+    ) WITHOUT ROWID;
+    """,
+]
+
+
+class NewerDatabaseError(RuntimeError):
+    """더 새 버전의 프로그램이 만든 데이터베이스."""
+
+
+def migrate(conn: sqlite3.Connection) -> None:
+    version = conn.execute("PRAGMA user_version").fetchone()[0]
+    if version > len(MIGRATIONS):
+        raise NewerDatabaseError(version)
+    for number in range(version, len(MIGRATIONS)):
+        try:
+            conn.executescript(f"BEGIN;\n{MIGRATIONS[number]}\nPRAGMA user_version = {number + 1};\nCOMMIT;")
+        except sqlite3.Error:
+            if conn.in_transaction:
+                conn.rollback()
+            raise
