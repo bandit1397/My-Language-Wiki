@@ -105,6 +105,20 @@ def test_questions_are_solved_again_and_wrong_ones_dropped():
     assert "근거입니다" not in ai.sent[2]  # 다시 풀 때 정답과 해설을 알려 주지 않는다
 
 
+def test_translations_mixed_with_japanese_are_not_shown():
+    mixed = {**PASSAGE, "sentences": [{"text": TEXTS[0], "korean": "ゆっくり한 시간을 보냅니다."}, *PASSAGE["sentences"][1:]]}
+    rows = reading.check_passage(json.dumps(mixed), "en", 5)["sentences"]
+    assert rows[0] == [TEXTS[0], reading.MIXED] and rows[1][1] == "한국어 해석"
+
+
+def test_option_numbers_and_all_of_the_above_are_not_shown():
+    """실제 모델이 섞기 전의 보기 번호로 설명했다."""
+    made = [question(1, reason="3번 문장에 나옵니다.", wrong="1번 옵션은 틀립니다."), question(2, reason="보기 2가 맞습니다."),
+            question(3, options=["w", "All of the above", "y", "z"])]
+    kept = reading.check_questions(json.dumps({"questions": made}), 5)
+    assert [(q["reason"], q["wrong"]) for q in kept] == [("3번 문장에 나옵니다.", ""), ("", "아닙니다.")]
+
+
 def test_malformed_questions_are_dropped():
     bad = [question(1, options=["a", "a", "b", "c"]), question(2, 5), question(3, evidence=9), question(4, reason="no korean"),
            question(5, options=["a", "b"]), "x", question(1, True), question(6, evidence=1)]

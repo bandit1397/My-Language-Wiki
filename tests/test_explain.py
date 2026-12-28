@@ -35,6 +35,8 @@ def server(monkeypatch):
 
         def do_POST(self):
             state["requests"].append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+            if self.path == "/api/generate":
+                state["loaded"] = []
             if state["hang"]:
                 time.sleep(1.5)
             lines = [{"message": {"content": c}, "done": False} for c in (state["content"][:9], state["content"][9:])]
@@ -72,7 +74,20 @@ def test_refuses_when_memory_is_short(server, monkeypatch):
         job(server).run()
     assert server["requests"] == []
     server["loaded"] = [{"name": "m:1b"}]
+    assert job(server).run().translation  # 이미 올라가 있으면 모델 크기만큼 더 필요하지 않다
+
+
+def test_unloads_the_model_when_memory_runs_low(server, monkeypatch):
+    """실제 시험에서 질문 9개에 678MB 가 쌓여 여유가 1.1GB 에서 0.4GB 로 줄었다."""
+    server["loaded"] = [{"name": "m:1b"}]
+    monkeypatch.setattr(hardware, "available_ram_gb", lambda: 0.5 if server["loaded"] else 4.0)
     assert job(server).run().translation
+    assert server["requests"][0] == {"model": "m:1b", "keep_alive": 0} and "messages" in server["requests"][1]
+    server["loaded"], server["requests"][:] = [{"name": "m:1b"}], []
+    monkeypatch.setattr(hardware, "available_ram_gb", lambda: 0.5)
+    with pytest.raises(ExplainError, match="메모리가 부족"):  # 내려도 모자라면 다시 올리지 않는다
+        job(server).run()
+    assert len(server["requests"]) == 1
 
 
 @pytest.mark.parametrize("change,message", [

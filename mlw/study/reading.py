@@ -24,6 +24,11 @@ QUESTIONS = 5
 TOO_SIMILAR = 0.5
 SOURCE = "My Language Wiki 내장 지문. 개발할 때 AI로 작성했고 전문가의 감수를 받지 않았습니다. 난이도는 목표이며 공식 판정이 아닙니다."
 _HANGUL = re.compile("[가-힣]")
+_KANA = re.compile("[ぁ-ゖァ-ヺ]")
+MIXED = "(AI의 해석에 일본어가 섞여 있어 뺐습니다)"
+# 보기는 순서를 섞으므로 "1번은 틀리다" 같은 설명은 맞지 않게 된다. "3번 문장"은 지문의 번호라 괜찮다
+_OPTION_NUMBER = re.compile(r"[1-4]\s*번(?!\s*문장)|(?:보기|옵션|선택지)\s*[1-4]")
+_ALL_OR_NONE = re.compile(r"\b(?:all|none|both|neither) of (?:the above|these|them)\b|以上|上記|上述|すべて正しい|都(?:对|是|不是)$", re.I)
 
 
 @lru_cache(maxsize=1)
@@ -82,7 +87,7 @@ def check_passage(content: str, language: str, count: int) -> dict:
         text, korean = (clean(x.get("text"), 500), clean(x.get("korean"), 500)) if isinstance(x, dict) else ("", "")
         if text and _HANGUL.search(korean) and not _HANGUL.search(text) and text not in seen:
             seen.add(text)
-            sentences.append([text, korean])
+            sentences.append([text, MIXED if _KANA.search(korean) else korean])
     whole = " ".join(t for t, _ in sentences)
     if len(sentences) < max(3, count * 0.7) or detect_language(whole) != language:
         raise ExplainError("AI가 만든 지문이 조건에 맞지 않아 버렸습니다. 다시 시도하거나 다른 모델을 사용해 주세요.")
@@ -98,11 +103,12 @@ def check_questions(content: str, count: int) -> list[dict]:
             continue
         choices = [clean(o, 200) for o in x["options"]]
         answer, evidence, question = x.get("answer"), x.get("evidence"), clean(x.get("question"), 300)
-        reason = clean(x.get("reason"), 500)
+        reason, wrong = (clean(x.get(k), 500) for k in ("reason", "wrong"))
         if (question and len(choices) == 4 and all(choices) and len({c.casefold() for c in choices}) == 4
                 and type(answer) is int and 1 <= answer <= 4 and type(evidence) is int and 1 <= evidence <= count
-                and _HANGUL.search(reason) and all(question != q["question"] for q in out)):
-            out.append(_question(question, choices[answer - 1], choices, evidence, reason, clean(x.get("wrong"), 500)))
+                and not any(_ALL_OR_NONE.search(c) for c in choices) and _HANGUL.search(reason) and all(question != q["question"] for q in out)):
+            out.append(_question(question, choices[answer - 1], choices, evidence,
+                                 *("" if _OPTION_NUMBER.search(s) else s for s in (reason, wrong))))
     return out
 
 
@@ -131,8 +137,8 @@ def generate(ai: LocalAI, language: str, level: str, topic: str, count: int, pre
     text = _numbered(passage["sentences"])
     drafts = check_questions(ai.ask([_system(language), {"role": "user", "content":
         f"<지문>\n{text}\n</지문>\n이 지문만 읽고 풀 수 있는 객관식 문제 {QUESTIONS}개를 만들어라.\n"
-        f"question과 options 4개는 {name}, 정답은 하나뿐이어야 한다.\nanswer: 정답 번호(1~4)\nevidence: 정답의 근거가 되는 문장 번호\n"
-        "reason: 정답인 이유(한국어 한 문장)\nwrong: 나머지 보기가 틀린 이유(한국어 한두 문장)"}], _QUESTION_SCHEMA, 1500),
+        f"question과 options 4개는 {name}, 정답은 하나뿐이어야 한다. '모두 맞다' 같은 보기는 쓰지 않는다.\nanswer: 정답 번호(1~4)\nevidence: 정답의 근거가 되는 문장 번호\n"
+        "reason: 정답인 이유(한국어 한 문장)\nwrong: 나머지 보기가 틀린 이유(한국어 한두 문장). 보기는 번호가 아니라 내용으로 가리킨다"}], _QUESTION_SCHEMA, 1500),
         len(passage["sentences"]))
     return {**passage, "language": language, "level": level, "topic": topic, "model": ai.model,
             "questions": verify(ai, language, text, drafts), "drafts": len(drafts)}

@@ -18,6 +18,7 @@ from . import hardware, ollama
 
 GB = 1024**3
 SPARE_GB = 1.4  # 모델 크기 말고도 계산 공간과 Windows 가 쓸 여유
+LOW_GB = 0.8  # 모델이 올라간 상태에서 여유가 이보다 적으면 내렸다가 다시 올린다
 TIMEOUT = 600.0  # 저사양 컴퓨터에서는 첫 응답까지 몇 분이 걸릴 수 있다
 PREFERRED = ("qwen3:4b", "qwen3:1.7b", "gemma3:4b")
 CONTEXT = 3072  # 모든 기능이 같은 값을 써야 Ollama 가 모델을 다시 올리지 않는다. 늘리면 메모리를 더 쓴다
@@ -68,6 +69,29 @@ def check_memory(port: int, model: str) -> None:
             "인터넷 브라우저 등 다른 프로그램을 닫거나 더 작은 모델을 사용해 주세요. 사전과 분석 등 나머지 기능은 AI 없이도 됩니다.")
 
 
+def unload_when_low(port: int, model: str) -> None:
+    """Ollama 는 지난 질문을 메모리에 계속 쌓는다(한도 8GB). 여유가 줄면 모델을 내려 비운다.
+
+    내린 뒤에는 check_memory 가 처음 올릴 때와 같은 기준으로 다시 확인한다.
+    """
+    def loaded() -> bool:
+        return any(m.get("name") == model for m in _get(port, "/api/ps").get("models") or [])
+
+    if hardware.available_ram_gb() >= LOW_GB or not loaded():
+        return
+    conn = http.client.HTTPConnection(ollama.HOST, port, timeout=30)
+    try:
+        _request(conn, "POST", "/api/generate", {"model": model, "keep_alive": 0}).read(1_000_000)
+    finally:
+        conn.close()
+    deadline = time.monotonic() + 15
+    while loaded():
+        if time.monotonic() > deadline:
+            raise ExplainError("메모리가 부족해 AI를 멈췄습니다. 다른 프로그램을 닫고 잠시 뒤 다시 시도해 주세요.")
+        time.sleep(0.3)
+    time.sleep(1)  # 프로그램이 끝나고 메모리가 돌아올 시간
+
+
 def load_json(content: str) -> dict:
     try:
         data = json.loads(content)
@@ -104,6 +128,7 @@ class LocalAI:
         try:
             if self._cancelled.is_set():
                 raise Cancelled("취소했습니다.")
+            unload_when_low(self.port, self.model)
             check_memory(self.port, self.model)
             return self._generate(messages, schema, limit)
         except ExplainError:
