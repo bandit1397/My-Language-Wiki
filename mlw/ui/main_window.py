@@ -9,6 +9,7 @@ from ..core import ollama
 from . import theme
 from .common import button, label, language_combo
 from .pages.dictionary import DictionaryPage
+from .pages.hanja import HanjaPage
 from .pages.home import HomePage
 from .pages.planned import PlannedPage
 from .pages.sentence import SentencePage
@@ -21,7 +22,7 @@ MENU = [
     ("통합사전", 0, ""),
     ("문장 분석", 0, ""),
     ("문법 백과사전", 6, "영어·일본어·중국어 문법 목차, 한국어로 문법 찾기, 세 언어 비교"),
-    ("한자사전", 2, "한국 훈음, 병음, 음독·훈독, 부수·획수, 신자체·간체·번체 비교"),
+    ("한자사전", 0, ""),
     ("독해 학습", 6, "매일 언어별 지문 1편, 문장별 분석과 문제 5개"),
     ("듣기 학습", 7, "문장별 듣기, 구간 반복, 속도 조절, 받아쓰기"),
     ("말하기 학습", 7, "녹음, 쉐도잉, 원문과 발화 비교"),
@@ -52,9 +53,9 @@ class _StatusTask(QRunnable):
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, db):
+    def __init__(self, db, dictionary, notice: str = ""):
         super().__init__()
-        self.db = db
+        self.db, self.words, self.notice = db, dictionary, notice
         self.display = theme.Display.from_settings(db.settings())
         self.setWindowTitle("My Language Wiki")
         self.setMinimumSize(900, 600)
@@ -118,12 +119,13 @@ class MainWindow(QMainWindow):
             self.menu.addItem(item)
         self.menu.currentRowChanged.connect(self._page_changed)
 
-        self.home = HomePage(self.db)
-        self.dictionary = DictionaryPage(self.db, self.display)
+        self.home = HomePage(self.db, self.words, self.notice)
+        self.dictionary = DictionaryPage(self.db, self.words, self.display)
+        self.hanja = HanjaPage(self.words, self.display)
         self.sentence = SentencePage(self.db, self.display)
         self.vocabulary = VocabularyPage(self.db, self.display)
-        self.settings = SettingsPage(self.db, self.display)
-        ready = {"홈": self.home, "통합사전": self.dictionary, "문장 분석": self.sentence,
+        self.settings = SettingsPage(self.db, self.words, self.display)
+        ready = {"홈": self.home, "통합사전": self.dictionary, "한자사전": self.hanja, "문장 분석": self.sentence,
                  "개인 단어장": self.vocabulary, "환경설정": self.settings}
         self.stack = QStackedWidget()
         for name, stage, plan in MENU:
@@ -136,10 +138,13 @@ class MainWindow(QMainWindow):
         self.side_wanted = self.db.settings().get("side_panel", "1") == "1"
 
         self.home.search_requested.connect(self.search_for)
-        self.home.entry_requested.connect(self.open_entry)
+        self.home.word_requested.connect(self.open_word)
+        self.hanja.entry_requested.connect(self.open_entry)
+        self.dictionary.entry_requested.connect(self.open_entry)
+        self.dictionary.hanja_requested.connect(self.open_hanja)
         self.dictionary.search_requested.connect(self.search_for)
         self.dictionary.side_changed.connect(self.side.setHtml)
-        self.vocabulary.entry_requested.connect(self.open_entry)
+        self.vocabulary.word_requested.connect(self.open_word)
         self.settings.changed.connect(self.change_setting)
         self.settings.check_ai.connect(self.check_ai)
         for page in (self.dictionary, self.sentence, self.vocabulary, self.settings):
@@ -168,7 +173,7 @@ class MainWindow(QMainWindow):
         for keys, action in (
             ("Ctrl+F", self.focus_search), ("Ctrl+D", self.toggle_theme), ("Ctrl+I", self.toggle_side),
             ("Ctrl+S", self._save), ("Ctrl+1", lambda: self.go("홈")), ("Ctrl+2", lambda: self.go("통합사전")),
-            ("Ctrl+3", lambda: self.go("문장 분석")), ("Ctrl+4", lambda: self.go("개인 단어장")),
+            ("Ctrl+3", lambda: self.go("문장 분석")), ("Ctrl+4", lambda: self.go("개인 단어장")), ("Ctrl+5", lambda: self.go("한자사전")),
             ("Ctrl+,", lambda: self.go("환경설정")), ("F11", self._fullscreen),
             ("Ctrl+=", lambda: self._zoom(1)), ("Ctrl++", lambda: self._zoom(1)), ("Ctrl+-", lambda: self._zoom(-1)),
         ):
@@ -205,9 +210,22 @@ class MainWindow(QMainWindow):
         self.dictionary.run_search(query, language)
         self.go("통합사전")
 
+    def open_word(self, word: dict) -> None:
+        """단어장 항목을 사전에서 연다."""
+        entry_id = self.words.find(word["entry_key"], word["language"], word["headword"], word["reading"])
+        if entry_id is None:
+            self.statusBar().showMessage("지금 쓰는 사전에는 없는 단어입니다. 단어장의 내용은 그대로 있습니다.", 8000)
+        else:
+            self.open_entry(entry_id)
+
+    def open_hanja(self, char: str) -> None:
+        self.hanja.box.setText(char)
+        self.hanja.run_search()
+        self.go("한자사전")
+
     def open_entry(self, entry_id: int) -> None:
         self.dictionary.results.clear()
-        self.dictionary.status.setText("단어장에서 연 단어")
+        self.dictionary.status.setText("선택한 단어")
         self.dictionary.show_entry(entry_id)
         self.go("통합사전")
 

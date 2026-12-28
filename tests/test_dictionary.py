@@ -1,0 +1,135 @@
+import json
+import shutil
+import sqlite3
+import time
+
+import pytest
+
+from mlw.core.search import FUZZY, search
+from mlw.db import dictionary
+from mlw.db.dictionary import Dictionary
+
+
+# ---- 원본 변환 규칙 (dictbuild) ----
+def test_split_equivalent():
+    from dictbuild.readers import split_equivalent as f
+    assert f("en", "edge; to verge, an apple") == [("edge", ""), ("verge", ""), ("apple", "")]
+    assert f("en", "put on (clothes)") == [("put on", "")]
+    assert f("ja", "はし【端】。へん【辺・偏】") == [("端", "はし"), ("辺", "へん"), ("偏", "へん")]
+    assert f("ja", "ジーンズ。バキューム・クリーナー") == [("ジーンズ", "ジーンズ"), ("バキュームクリーナー",) * 2]
+    assert f("zh", "边，边上 ") == [("边", ""), ("边上", "")]
+
+
+@pytest.mark.parametrize("number,marks", [
+    ("nu:3 er2", "nǚ ér"), ("xue2 xi2", "xué xí"), ("gui4", "guì"), ("liu2", "liú"), ("de5", "de"), ("hao3", "hǎo"),
+    ("Bei3 jing1", "Běi jīng"), ("dou1", "dōu"), ("lu:e4", "lüè"), ("xiong2", "xióng"),
+])
+def test_pinyin_marks(number, marks):
+    from dictbuild.readers import pinyin_marks
+    assert pinyin_marks(number) == marks
+
+
+def test_svg_path_to_absolute():
+    from dictbuild.readers import _absolute
+    assert _absolute("M10,20c1,2,3,4,5,6s1,1,2,2") == [[10, 20], [11, 22, 13, 24, 15, 26], [17, 28, 16, 27, 17, 28]]
+    with pytest.raises(ValueError):
+        _absolute("M1,1L2,2")
+
+
+# ---- 파일 선택 ----
+def test_missing_file_falls_back_to_sample(monkeypatch, tmp_path):
+    monkeypatch.setenv("MLW_DICTIONARY", str(tmp_path / "none.db"))
+    d, notice = dictionary.open_best()
+    assert d.is_sample and "없어" in notice
+    assert search(d, "사과")
+
+
+@pytest.mark.parametrize("content", [b"", b"garbage" * 1000])
+def test_broken_file_falls_back_to_sample(monkeypatch, tmp_path, content):
+    path = tmp_path / "bad.db"
+    path.write_bytes(content)
+    monkeypatch.setenv("MLW_DICTIONARY", str(path))
+    d, notice = dictionary.open_best()
+    assert d.is_sample and "손상" in notice
+    assert path.read_bytes() == content
+
+
+def test_other_format_is_refused(monkeypatch, tmp_path):
+    path = tmp_path / "한글 폴더 #1" / "old.db"
+    path.parent.mkdir()
+    conn = sqlite3.connect(path)
+    conn.executescript("CREATE TABLE meta(key,value); INSERT INTO meta VALUES('format','1')")
+    conn.close()
+    with pytest.raises(dictionary.IncompatibleDictionary):
+        Dictionary.open(path)
+
+
+# ---- 실제 사전 ----
+def heads(d, q, lang=""):
+    return [h.headword for h in search(d, q, lang)]
+
+
+@pytest.mark.parametrize("query,expected", [
+    ("환경", {"environment", "環境", "环境"}), ("협상", {"negotiation", "交渉", "协商"}), ("ㅎㄱ", {"学校", "环境"}),
+    ("애매하다", {"曖昧", "含糊"}), ("went", {"go"}), ("食べました", {"食べる"}), ("静かな", {"静か"}),
+    ("學習", {"学习", "学習"}), ("xuexi", {"学习"}), ("nü er", {"女儿"}), ("きれい", {"綺麗"}), ("look up", {"look up"}),
+    ("enviroment", {"environment"}), ("recieve", {"receive"}), ("べんきゅう", {"勉強"}), ("ice cream", {"ice cream"}),
+])
+def test_real_queries(real, query, expected):
+    assert expected <= set(heads(real, query)[:15])
+
+
+def test_real_is_read_only(real):
+    with pytest.raises(sqlite3.OperationalError):
+        real.conn.execute("DELETE FROM entries")
+
+
+def test_real_size_and_korean_coverage(real):
+    counts = real.counts()
+    assert counts["en"] > 100_000 and counts["ja"] > 200_000 and counts["zh"] > 100_000
+    for lang, level in (("ja", "JLPT%"), ("zh", "HSK%")):
+        total, korean = real.conn.execute(
+            """SELECT COUNT(*), SUM(EXISTS(SELECT 1 FROM korean k WHERE k.entry_id=e.id AND k.kind<>'cognate'))
+               FROM entries e WHERE language=? AND level LIKE ?""", (lang, level)).fetchone()
+        assert total > 4000 and korean / total > 0.85
+
+
+def test_real_polyphone_is_flagged(real):
+    kinds = {r[0] for r in real.conn.execute(
+        "SELECT DISTINCT k.kind FROM korean k JOIN entries e ON e.id=k.entry_id WHERE e.headword='行' AND e.language='zh'")}
+    assert kinds == {"ambiguous"}
+
+
+def test_real_false_friend_is_not_shown_as_meaning(real):
+    # 工夫 는 한국어 '공부'와 한자가 같지만 뜻이 다르다
+    e = real.entry(real.find("", "ja", "工夫", "くふう"))
+    assert "공부" not in [k["word"] for k in e["korean"] if k["kind"] != "cognate"]
+
+
+def test_real_hanja(real):
+    h = real.hanja("價")
+    assert (h["hun"], h["simplified"], h["shinjitai"], h["strokes"]) == ("값 가", "价", "価", 15)
+    assert real.hanja("価")["hun"].startswith("값 가")
+    assert [len(json.loads(real.hanja(c)["stroke_paths"])) for c in "一木語"] == [1, 4, 14]
+    assert "學" in [x["char"] for x in real.search_hanja("배울 학")]
+    assert [x["char"] for x in real.search_hanja("学校")] == ["学", "校"]
+
+
+def test_real_examples_have_credit(real):
+    missing = real.conn.execute("SELECT COUNT(*) FROM examples WHERE credit=''").fetchone()[0]
+    assert missing == 0
+
+
+def test_real_search_speed(real):
+    slow = []
+    for q in ("하", "た", "a", "the", "学", "enviroment", "ㄱ", "zzqqxx", "べんきゅう", "shi", "이해할 수 없다"):
+        search(real, q)
+        start = time.perf_counter()
+        search(real, q)
+        if (elapsed := time.perf_counter() - start) > 0.5:
+            slow.append((q, elapsed))
+    assert not slow
+
+
+def test_real_no_false_fuzzy(real):
+    assert all(h.match == FUZZY for h in search(real, "enviroment"))

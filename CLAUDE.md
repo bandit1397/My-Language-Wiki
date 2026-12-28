@@ -7,6 +7,7 @@
 ## 명령
 
 - 테스트: `.venv\Scripts\python -m pytest -q` (UI와 나머지를 나눠 동시에 실행 가능: `tests/test_ui.py`)
+- 사전 만들기: `python -m dictbuild.fetch` 후 `python -m dictbuild.build` (약 2분 30초). 결과는 `dictdata/`(Git 제외)
 - 실행: `run.bat`
 - 배포본: `powershell -ExecutionPolicy Bypass -File scripts\build.ps1` (배포본 자체 점검 포함)
 
@@ -19,7 +20,7 @@
 5. 미구현 기능에 작동하는 것처럼 보이는 버튼을 두지 않는다. 테스트하지 않은 것을 완료로 적지 않는다.
 6. 로그에 사용자 원문과 예외 메시지를 남기지 않는다. `applog.log_exception`을 쓴다.
 7. 화면에 넣는 문자열은 `theme.span`으로 이스케이프한다.
-8. `mlw/db/schema.py`의 배포된 마이그레이션은 고치지 않고 끝에 추가한다.
+8. 사전 파일은 읽기 전용이고 개인 자료와 분리한다. 구조를 바꾸면 `dictionary.FORMAT`을 올린다. `mlw/db/schema.py`의 배포된 마이그레이션은 고치지 않고 끝에 추가한다.
 9. AI가 없어도 사전, 단어장, 저장된 문서는 작동해야 한다. AI 모듈은 선택 의존성으로 둔다.
 10. 새 의존성은 (a) 오프라인 작동 (b) PyInstaller 포함 가능 (c) 라이선스를 확인하고 LICENSES.md에 적는다.
 11. 기준 사양은 RAM 8GB, 4코어, GPU 2GB이다. 오래 걸리는 일은 UI 스레드 밖에서 한다.

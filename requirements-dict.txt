@@ -1,0 +1,8 @@
+-r requirements-dev.txt
+# 사전을 만들 때만 쓴다 (배포본에는 들어가지 않음)
+SudachiPy
+SudachiDict-small
+jieba
+numpy
+msgpack
+pypinyin

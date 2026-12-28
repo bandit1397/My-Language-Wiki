@@ -17,6 +17,7 @@ def self_test(report: Path) -> int:
 
     from .core.search import search
     from .db.database import Database
+    from .db.dictionary import open_best
     from .ui import theme
     from .ui.main_window import MainWindow
 
@@ -45,24 +46,27 @@ def self_test(report: Path) -> int:
     app = QApplication.instance() or QApplication(sys.argv[:1])
     with tempfile.TemporaryDirectory() as tmp:
         db = Database(Path(tmp) / "test.db")
-        check("사전 자료 읽기", lambda: db.load_sample_dictionary() > 0)
+        words, notice = open_best()
+        check(f"사전 파일 ({sum(words.counts().values()):,}개 표제어)", lambda: not notice and not words.is_sample)
+        check("한자사전", lambda: "배울 학" in words.hanja("學")["hun"])
         for name, query, expected in (("영어", "apple", "apple"), ("일본어", "べんきょう", "勉強"),
-                                      ("중국어 병음", "xuexi", "学习"), ("초성", "ㅎㄱ", "")):
-            check(f"검색: {name}", lambda q=query, x=expected: (h := search(db.conn, q)) and x in h[0].headword)
-        check("단어장 등록·삭제", lambda: db.add_vocabulary(1) and (db.delete_vocabulary(1) or not db.vocabulary()))
+                                      ("중국어 병음", "xuexi", "学习"), ("초성", "ㅎㄱ", ""), ("일본어 활용형", "食べました", "食べる")):
+            check(f"검색: {name}", lambda q=query, x=expected: (h := search(words, q)) and x in h[0].headword)
+        check("단어장 등록·삭제", lambda: db.add_vocabulary(words.entry(1), "뜻") and (db.delete_vocabulary(1) or not db.vocabulary()))
         check("외부 네트워크 차단", blocked)
         families = set(QFontDatabase.families())
         for lang, name in (("ko", "한국어"), ("ja", "일본어"), ("zh", "중국어")):
             check(f"{name} 글꼴", lambda x=lang: families & set(theme.FONTS[x][:-1]))
 
         def window() -> bool:
-            w = MainWindow(db)
+            w = MainWindow(db, words)
             w.search_for("사과")
             count = w.dictionary.results.count()
             w.close()
             app.processEvents()
             return count >= 3
         check("화면 만들기", window)
+        words.close()
         db.close()
     lines.append("결과: " + ("실패한 항목이 있습니다." if failed else "모든 항목 정상"))
     report.write_text("\n".join(lines) + "\n", encoding="utf-8-sig")
@@ -82,6 +86,7 @@ def main() -> int:
     from PySide6.QtWidgets import QApplication, QMessageBox
 
     from .db.database import Database
+    from .db.dictionary import open_best
     from .db.schema import NewerDatabaseError
     from .ui.main_window import MainWindow
 
@@ -99,7 +104,6 @@ def main() -> int:
     try:
         paths.ensure_dirs()
         db = Database(paths.database_path())
-        db.load_sample_dictionary()
     except NewerDatabaseError:
         QMessageBox.critical(None, "시작할 수 없음",
                              "자료가 더 새로운 버전의 프로그램에서 만들어졌습니다.\n최신 버전의 My Language Wiki로 열어 주세요.")
@@ -110,8 +114,10 @@ def main() -> int:
                              f"자료를 열 수 없습니다. 자료 파일은 변경하지 않았습니다.\n\n위치: {paths.database_path()}\n"
                              "폴더의 쓰기 권한과 디스크 여유 공간을 확인해 주세요.")
         return 1
-    window = MainWindow(db)
+    words, notice = open_best()
+    window = MainWindow(db, words, notice)
     window.show()
     code = app.exec()
+    words.close()
     db.close()
     return code

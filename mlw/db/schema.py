@@ -118,6 +118,35 @@ MIGRATIONS: list[str] = [
         value TEXT NOT NULL
     ) WITHOUT ROWID;
     """,
+    # 2: 사전을 별도의 읽기 전용 파일로 옮긴다. 단어장은 사전의 고유 키로 연결한다
+    """
+    CREATE TABLE vocabulary_new (
+        id INTEGER PRIMARY KEY,
+        entry_key TEXT NOT NULL DEFAULT '',
+        language TEXT NOT NULL REFERENCES languages(code),
+        headword TEXT NOT NULL,
+        reading TEXT NOT NULL DEFAULT '',
+        meaning_ko TEXT NOT NULL DEFAULT '',
+        memo TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL,
+        UNIQUE (language, headword, reading)
+    );
+    INSERT INTO vocabulary_new
+        SELECT v.id, COALESCE('sample:' || e.external_id, ''), v.language, v.headword, v.reading, v.meaning_ko,
+               v.memo, v.created_at
+        FROM vocabulary v LEFT JOIN dictionary_entries e ON e.id = v.entry_id;
+    DROP TABLE vocabulary;
+    ALTER TABLE vocabulary_new RENAME TO vocabulary;
+    DROP TRIGGER search_keys_ai;
+    DROP TRIGGER search_keys_ad;
+    DROP TABLE search_fts;
+    DROP TABLE search_keys;
+    DROP TABLE word_relations;
+    DROP TABLE example_sentences;
+    DROP TABLE word_senses;
+    DROP TABLE dictionary_entries;
+    DROP TABLE sources;
+    """,
 ]
 
 

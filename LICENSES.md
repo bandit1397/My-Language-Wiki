@@ -14,15 +14,37 @@
 
 이 프로젝트 자체의 라이선스는 아직 정하지 않았다. 배포본을 공개적으로 나눠 주기 전에 LGPLv3 전문 첨부 등 고지를 보완한다.
 
+### 사전 파일 (mlw_dictionary.db)
+
+여러 자료를 변환·결합한 파일이다. 동일조건변경허락(SA) 자료가 들어 있으므로 다른 사람에게 줄 때는 이 출처 표시를 함께 주고,
+각 자료의 조건을 지켜야 한다. 프로그램의 환경설정 화면에도 같은 출처가 나온다.
+
+| 자료 | 라이선스 | 쓰임 |
+|---|---|---|
+| Open English WordNet 2026 | CC BY 4.0 | 영어 표제어와 뜻풀이 |
+| JMdict, KANJIDIC2, KRADFILE (EDRDG) | CC BY-SA 4.0 | 일본어 사전, 한자 정보 |
+| CC-CEDICT | CC BY-SA 4.0 | 중국어 사전. 공식 사이트가 자동 접속을 금지해 GitHub 재배포본(edvardsr/cc-cedict)을 사용 |
+| 국립국어원 한국어기초사전 | CC BY-SA 2.0 KR | 한국어 뜻. 재배포가 금지된 발음 음성은 쓰지 않음 |
+| Tatoeba | CC BY 2.0 FR (문장별로 다를 수 있음) | 예문. 문장 번호와 작성자를 함께 표시 |
+| Unihan | Unicode License v3 | 부수, 획수, 간체·번체 |
+| libhangul hanja.txt | BSD 3-Clause, (c) 2005,2006 Choe Hwanjin | 한국 훈음 |
+| KanjiVG | CC BY-SA 3.0, (c) Ulrich Apel | 획순 |
+| OpenCC | Apache-2.0 | 신자체 대응 |
+| wordfreq 3 (Robyn Speer) | 자료 CC BY-SA 4.0 | 사용 빈도 |
+| ipa-dict | MIT | 영어 발음기호 보충 |
+| complete-hsk-vocabulary | MIT | HSK 등급 |
+| Jonathan Waller JLPT Resources (tanos.co.uk) | CC BY | JLPT 등급 추정 |
+
+EDRDG·CC-CEDICT·한국어기초사전의 조건은 원문 페이지나 배포 저장소의 설명으로 확인했다. Unihan, KanjiVG, OpenCC, wordfreq,
+Open English WordNet은 알려진 라이선스를 적은 것으로, 공개 배포 전에 원문을 다시 확인한다.
+
+사전을 만들 때만 쓰는 도구(배포본에 없음): SudachiPy·SudachiDict(Apache-2.0), jieba·pypinyin(MIT), NumPy(BSD), msgpack(Apache-2.0).
+
 ## 도입 검토
 
 | 구성 요소 | 라이선스 | 판단 |
 |---|---|---|
-| JMdict, KANJIDIC2 | CC BY-SA 4.0 | 사용 가능. 출처 표시, 변경본은 같은 조건으로 공유 |
-| CC-CEDICT | CC BY-SA 4.0 | 사용 가능. 사이트가 자동 접속을 금지하므로 직접 내려받는다 |
-| Tatoeba | 기본 CC BY 2.0 FR | 문장별로 다를 수 있다. 작성자 표시를 위해 문장 번호와 작성자를 보관 |
-| WordNet | 미확인 | 공식 페이지 접속 실패. 배포 파일의 LICENSE로 확인 |
-| Wiktionary | 미확인 | 2단계에서 확인 |
+| Wiktionary | 미확인 | 어원 자료로 검토할 때 확인 |
 | Qwen3 4B | Apache-2.0 | 기본 AI 모델 후보 |
 | EXAONE 3.5 2.4B | EXAONE 1.1 - NC | **비상업·연구 전용.** 결과물도 상업적으로 쓸 수 없어 업무용으로 쓰면 안 된다. 기본값에서 제외 |
 | Gemma 3 | 미확인 | 개발 컴퓨터에 설치되어 있음 |

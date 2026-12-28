@@ -1,15 +1,15 @@
-"""통합 검색: 정확 → 앞부분 → 부분 → 오타 유사 순으로 찾는다."""
+"""통합 검색: 정확 → 활용형 → 앞부분 → 부분 → 오타 유사 순으로 찾는다."""
 
 from __future__ import annotations
 
 import difflib
-import sqlite3
 from dataclasses import dataclass
 
-from . import textutil
+from ..db.dictionary import (CHOSEONG, FORM, GLOSS, MEANING, PINYIN, READING, WORD, Dictionary, spaced)
+from . import english, japanese, textutil
 
-EXACT, PREFIX, PARTIAL, FUZZY = "정확", "앞부분 일치", "부분 일치", "비슷한 단어"
-_KIND_RANK = {"word": 0, "reading": 1, "pinyin": 1, "meaning": 2, "choseong": 3}
+EXACT, INFLECTED, PREFIX, PARTIAL, FUZZY = "정확", "활용형", "앞부분 일치", "부분 일치", "비슷한 단어"
+_KIND_ORDER = {WORD: 0, READING: 1, PINYIN: 1, FORM: 1, MEANING: 1, CHOSEONG: 1, GLOSS: 3}
 
 
 @dataclass
@@ -22,77 +22,139 @@ class Hit:
     match: str
 
 
-def _like(text: str) -> str:
-    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-
-
-def search(conn: sqlite3.Connection, query: str, language: str = "", limit: int = 50) -> list[Hit]:
-    norm = textutil.normalize(query)
+def search(d: Dictionary, query: str, language: str = "", limit: int = 60) -> list[Hit]:
+    norm = textutil.normalize(query)[:100]
     if not norm:
         return []
+    found: dict[int, tuple[tuple, str]] = {}
+
+    def add(rows, tier: int, label: str) -> None:
+        for entry_id, kind, rank in rows:
+            score = (tier, _KIND_ORDER[kind], rank)
+            if entry_id not in found or score < found[entry_id][0]:
+                found[entry_id] = (score, label)
+
     if textutil.is_choseong_query(query.strip()):
         # NFKC 정규화는 'ㅎ'을 다른 코드(조합용 자모)로 바꾸므로 원래 입력으로 판별한다
-        targets = [(textutil.choseong(query), ("choseong",))]
+        targets = [(textutil.choseong(query), (CHOSEONG,), (CHOSEONG,))]
     else:
-        targets = [(norm, ("word", "reading", "meaning"))]
-        pinyin = textutil.normalize_pinyin(query)
-        if pinyin and textutil.detect_language(query) == "en":
-            targets.append((pinyin, ("pinyin",)))
+        targets = [(norm, (WORD, READING, FORM, MEANING, GLOSS), (WORD, READING, MEANING))]
+        if textutil.detect_language(query) == "en" and (pinyin := textutil.normalize_pinyin(query)):
+            targets.append((pinyin, (PINYIN,), (PINYIN,)))
 
-    found: dict[int, tuple] = {}  # entry_id -> (순위, 일치 방식)
-    for key, kinds in targets:
-        marks = ",".join("?" * len(kinds))
-        sql = f"""SELECT k.entry_id, k.kind, k.key FROM search_keys k
-                  JOIN dictionary_entries e ON e.id=k.entry_id
-                  WHERE k.kind IN ({marks}) AND (?='' OR e.language=?) AND """
-        base = (*kinds, language, language)
-        upper = key[:-1] + chr(min(ord(key[-1]) + 1, 0x10FFFF))
-        queries = [(sql + "k.key >= ? AND k.key < ? ORDER BY length(k.key) LIMIT 300", (*base, key, upper))]
-        if len(key) >= 3:
-            phrase = '"' + key.replace('"', '""') + '"'
-            queries.append((sql + "k.id IN (SELECT rowid FROM search_fts WHERE search_fts MATCH ?) LIMIT 300",
-                            (*base, phrase)))
-        elif len(key) == 2 or not key.isascii():  # 알파벳 한 글자의 부분 검색은 의미가 없다
-            queries.append((sql + "k.key LIKE ? ESCAPE '\\' LIMIT 300", (*base, f"%{_like(key)}%")))
-        for statement, params in queries:
-            for row in conn.execute(statement, params):
-                text = row["key"]
-                tier, label = ((0, EXACT) if text == key else (1, PREFIX) if text.startswith(key) else (2, PARTIAL))
-                rank = (tier, _KIND_RANK[row["kind"]], len(text), row["entry_id"])
-                if row["entry_id"] not in found or rank < found[row["entry_id"]][0]:
-                    found[row["entry_id"]] = (rank, label)
-
-    if not found and len(norm) >= 3:
-        for entry_id, score in _fuzzy(conn, targets, language):
-            found[entry_id] = ((3, -score, 0, entry_id), FUZZY)
+    for key, kinds, _ in targets:
+        add(_exact(d, key, kinds, language, limit), 0, EXACT)
+    _inflected(d, norm, language, add)
+    if len(found) < limit:
+        for key, _, kinds in targets:
+            add(_prefix(d, key, kinds, language, limit), 2, PREFIX)
+            if kinds != (CHOSEONG,):
+                add(_partial(d, key, kinds, language, limit), 3, PARTIAL)
+    if all(score[0] >= 3 for score, _ in found.values()) and len(found) < 3:
+        for key, _, kinds in targets:
+            if kinds != (CHOSEONG,):
+                add(_fuzzy(d, key, kinds, language), 4, FUZZY)
 
     ordered = sorted(found.items(), key=lambda item: item[1][0])[:limit]
-    return [_hit(conn, entry_id, label) for entry_id, (_, label) in ordered]
+    return [_hit(d, entry_id, label) for entry_id, (_, label) in ordered]
 
 
-def _fuzzy(conn: sqlite3.Connection, targets: list, language: str) -> list[tuple[int, float]]:
-    best: dict[int, float] = {}
-    for key, kinds in targets:
-        if kinds == ("choseong",):
-            continue
-        marks = ",".join("?" * len(kinds))
-        matcher = difflib.SequenceMatcher(autojunk=False)
-        matcher.set_seq2(key)
-        for row in conn.execute(
-            f"""SELECT k.entry_id, k.key FROM search_keys k JOIN dictionary_entries e ON e.id=k.entry_id
-                WHERE k.kind IN ({marks}) AND (?='' OR e.language=?) AND length(k.key) BETWEEN ? AND ?""",
-            (*kinds, language, language, len(key) - 2, len(key) + 2),
-        ):
-            matcher.set_seq1(row["key"])
-            if matcher.real_quick_ratio() >= 0.7 and matcher.quick_ratio() >= 0.7:
-                score = matcher.ratio()
-                if score >= 0.7 and score > best.get(row["entry_id"], 0):
-                    best[row["entry_id"]] = score
-    return sorted(best.items(), key=lambda x: -x[1])[:10]
+def _where(kinds: tuple, language: str) -> tuple[str, tuple]:
+    sql = f"k.kind IN ({','.join('?' * len(kinds))})"
+    return (sql + " AND k.language=?", (*kinds, language)) if language else (sql, kinds)
 
 
-def _hit(conn: sqlite3.Connection, entry_id: int, label: str) -> Hit:
-    e = conn.execute("SELECT * FROM dictionary_entries WHERE id=?", (entry_id,)).fetchone()
-    meaning = "; ".join(r["meaning_ko"] for r in conn.execute(
-        "SELECT meaning_ko FROM word_senses WHERE entry_id=? ORDER BY position", (entry_id,)))
-    return Hit(entry_id, e["language"], e["headword"], e["reading"], meaning, label)
+def _exact(d: Dictionary, key: str, kinds: tuple, language: str, limit: int) -> list:
+    where, params = _where(kinds, language)
+    return [tuple(r) for r in d.conn.execute(
+        f"""SELECT k.entry_id, k.kind, k.rank FROM search_keys k WHERE k.key=? AND {where}
+            ORDER BY k.rank LIMIT ?""", (key, *params, limit * 2))]
+
+
+def _prefix(d: Dictionary, key: str, kinds: tuple, language: str, limit: int) -> list:
+    if key[-1] == "\U0010ffff":
+        return []
+    where, params = _where(kinds, language)
+    upper = key[:-1] + chr(ord(key[-1]) + 1)
+    return [tuple(r) for r in d.conn.execute(
+        f"""SELECT k.entry_id, k.kind, k.rank FROM search_keys k WHERE k.key>? AND k.key<? AND {where}
+            ORDER BY k.rank LIMIT ?""", (key, upper, *params, limit))]
+
+
+def _fts(key: str) -> tuple[str, str] | None:
+    """(표 이름, 검색어). 알파벳은 3글자부터 부분 검색한다."""
+    text = key if key.isascii() else spaced(key)
+    if key.isascii() and len(key) < 3 or not any(c.isalnum() for c in text):
+        return None
+    return ("fts_latin" if key.isascii() else "fts_char"), '"' + text.replace('"', '""') + '"'
+
+
+def _partial(d: Dictionary, key: str, kinds: tuple, language: str, limit: int) -> list:
+    target = _fts(key)
+    if target is None:
+        return []
+    table, phrase = target
+    where, params = _where(kinds, language)
+    return [tuple(r) for r in d.conn.execute(
+        f"""SELECT k.entry_id, k.kind, k.rank FROM {table} f CROSS JOIN search_keys k ON k.id=f.rowid
+            WHERE {table} MATCH ? AND {where} ORDER BY k.rank LIMIT ?""", (phrase, *params, limit))]
+
+
+def _inflected(d: Dictionary, norm: str, language: str, add) -> None:
+    kind = textutil.detect_language(norm)
+    if kind == "en" and " " not in norm and language in ("", "en"):
+        for base in english.base_forms(norm):
+            add(_exact(d, base, (WORD,), "en", 3), 1, f"{INFLECTED}: {base}")
+    elif kind == "ja" and len(norm) >= 2 and language in ("", "ja"):
+        seen = set()
+        for base, conj, name in japanese.base_candidates(norm):
+            if len(seen) >= 5:
+                break
+            rows = d.conn.execute(
+                """SELECT k.entry_id, k.kind, k.rank FROM search_keys k JOIN entries e ON e.id=k.entry_id
+                   WHERE k.key=? AND k.kind IN (?,?) AND k.language='ja' AND e.conjugation=? ORDER BY k.rank LIMIT 3""",
+                (textutil.normalize(base), WORD, READING, conj)).fetchall()
+            rows = [tuple(r) for r in rows if r[0] not in seen]
+            seen.update(r[0] for r in rows)
+            add(rows, 1, f"{INFLECTED}: {name}")
+
+
+def _fuzzy(d: Dictionary, key: str, kinds: tuple, language: str) -> list:
+    """글자 조각이 많이 겹치는 후보를 고른 뒤 실제 유사도로 거른다."""
+    if len(key) < 3 or len(key) > 40:
+        return []
+    if key.isascii():
+        table, grams = "fts_latin", {key[i:i + 3] for i in range(len(key) - 2)}
+    else:
+        table, grams = "fts_char", set(key.replace(" ", ""))
+    grams = sorted(g for g in grams if any(c.isalnum() for c in g))
+    if not grams:
+        return []
+    where, params = _where(kinds, language)
+    match = " OR ".join('"' + g.replace('"', '""') + '"' for g in grams)
+    rows = list(d.conn.execute(
+        f"""SELECT k.entry_id, k.kind, k.rank, k.key FROM
+              (SELECT rowid FROM {table} WHERE {table} MATCH ? ORDER BY rank LIMIT 1500) f
+            CROSS JOIN search_keys k ON k.id=f.rowid
+            WHERE {where} AND length(k.key) BETWEEN ? AND ?""", (match, *params, len(key) - 2, len(key) + 2)))
+    if key.isascii():  # 앞 두 글자가 같은 단어도 본다 (짧은 단어는 겹치는 조각이 없을 수 있다)
+        rows += d.conn.execute(
+            f"""SELECT k.entry_id, k.kind, k.rank, k.key FROM search_keys k
+                WHERE k.key>=? AND k.key<? AND {where} AND length(k.key) BETWEEN ? AND ? ORDER BY k.rank LIMIT 1500""",
+            (key[:2], key[0] + chr(ord(key[1]) + 1), *params, len(key) - 1, len(key) + 1))
+    matcher = difflib.SequenceMatcher(autojunk=False)
+    matcher.set_seq2(key)
+    best = {}
+    for entry_id, kind, rank, text in map(tuple, rows):
+        matcher.set_seq1(text)
+        if matcher.real_quick_ratio() >= 0.72 and matcher.quick_ratio() >= 0.72 and (score := matcher.ratio()) >= 0.72:
+            # 유사도가 비슷하면 흔한 단어를 먼저 보인다
+            value = int((1 - score) * 3000) + rank
+            if entry_id not in best or value < best[entry_id][2]:
+                best[entry_id] = (entry_id, kind, value)
+    return sorted(best.values(), key=lambda r: r[2])[:10]
+
+
+def _hit(d: Dictionary, entry_id: int, label: str) -> Hit:
+    e = d.conn.execute("SELECT language, headword, reading FROM entries WHERE id=?", (entry_id,)).fetchone()
+    return Hit(entry_id, e["language"], e["headword"], e["reading"], d.meaning(entry_id), label)

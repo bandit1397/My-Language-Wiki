@@ -1,60 +1,107 @@
 from __future__ import annotations
 
+import re
 from urllib.parse import quote, unquote
 
 from PySide6.QtCore import Qt, QUrl, Signal
 from PySide6.QtWidgets import QHBoxLayout, QListWidget, QListWidgetItem, QSplitter, QTextBrowser, QVBoxLayout, QWidget
 
-from ...core.search import search
+from ...core import japanese
+from ...core.search import FUZZY, search
 from ...db.database import LANGUAGES
-from ..common import button, label
+from ..common import button, confirm, label
 from ..theme import Display, span
 
-LEVEL_NOTE = "난이도는 추정값이며 공식 등급이 아닙니다."
+HAN = re.compile(r"[\u3400-\u9fff]")
+
+
+def link(target: str, text: str, lang: str, color: str) -> str:
+    return f'<a style="text-decoration:none" href="{target}">{span(text, lang, color=color)}</a>'
 
 
 def entry_html(e: dict, d: Display) -> str:
     c, lang = d.colors, e["language"]
+    muted = lambda text, language="ko": span(text, language, color=c.muted)
     big = d.cjk_size if lang in ("ja", "zh") else max(d.font_size + 9, 18)
     out = ["<p>" + span(e["headword"], lang, big, bold=True)]
     if e["alt_form"]:
         out.append("&nbsp;&nbsp;" + span(f"번체 {e['alt_form']}", lang, d.font_size + 3, c.muted))
     out.append("</p>")
-    tags = [LANGUAGES[lang]] + ([e["level"]] if e["level"] else [])
-    line = span(" · ".join(tags), color=c.muted)
+    line = muted(" · ".join([LANGUAGES[lang]] + ([e["level"]] if e["level"] else [])))
     if e["reading"] and d.show_reading:
         line = span(e["reading"], lang, d.font_size + 2, c.accent) + "&nbsp;&nbsp;&nbsp;" + line
-    out.append(f"<p>{line}</p><h3>뜻</h3><ol>")
-    for s in e["senses"]:
-        out.append("<li>" + span(f"[{s['pos']}] ", color=c.muted) + span(s["meaning_ko"], bold=True))
-        if s["definition"]:
-            out.append("<br>" + span(s["definition"], lang, color=c.muted))
-        out.append("</li>")
-    out.append("</ol>")
+    out.append(f"<p>{line}</p>")
+    if e["forms"]:
+        out.append("<p>" + muted("다른 표기: ") + span(e["forms"], lang) + "</p>")
+
+    main = [k for k in e["korean"] if k["kind"] != "cognate"]
+    cognates = [k for k in e["korean"] if k["kind"] == "cognate"]
+    if main:
+        out.append("<h3>한국어 뜻</h3>")
+        if main[0]["kind"] == "ambiguous":
+            out.append("<p>" + muted("발음이 여러 개인 글자입니다. 아래 뜻 중 일부는 다른 발음일 때의 뜻일 수 있으니 영어 뜻과 함께 확인하세요.") + "</p>")
+        out.append("<ol>")
+        for k in main:
+            out.append("<li>" + span(k["word"], bold=True) + (muted(f"  [{k['pos']}]") if k["pos"] else ""))
+            if k["definition"]:
+                out.append("<br>" + muted(k["definition"]))
+            out.append("</li>")
+        out.append("</ol>")
+    else:
+        out.append("<p>" + muted("이 단어는 한국어 뜻 자료가 없습니다. 아래 원어 사전의 뜻풀이를 참고하세요.") + "</p>")
+    if cognates:
+        out.append("<h3>같은 한자를 쓰는 한국어 단어</h3><p>")
+        out.append("<br>".join(span(k["word"], bold=True) + "  " + muted(k["definition"]) for k in cognates))
+        out.append("<br>" + muted("한자만 같고 실제 뜻은 다를 수 있습니다.") + "</p>")
+    if e["senses"]:
+        out.append(f"<h3>{'뜻풀이' if e['source_kind'] == 'sample' else '영어 뜻풀이'}</h3><ol>")
+        previous = None
+        language = lang if e["source_kind"] == "sample" else "en"
+        for s in e["senses"]:
+            pos = f"[{s['pos']}] " if s["pos"] and s["pos"] != previous else ""
+            previous = s["pos"] or previous
+            out.append("<li>" + muted(pos) + span(s["definition"], language) + "</li>")
+        out.append("</ol>")
     if e["note"]:
-        out.append("<h3>용법</h3><p>" + span(e["note"], lang if lang != "en" else "ko") + "</p>")
+        out.append("<h3>참고</h3><p>" + span(e["note"], lang if lang != "en" else "ko") + "</p>")
+    if forms := japanese.conjugate(e["headword"], e["conjugation"]):
+        group = next((g for k, g in japanese.GROUPS.items() if e["conjugation"].startswith(k)), "")
+        out.append(f"<h3>활용</h3><p>{muted(f'{group} · 규칙에 따라 만든 표입니다.')}</p><table cellpadding='4'>")
+        for i in range(0, len(forms), 3):
+            cells = "".join(f"<td>{muted(n)}</td><td>{span(f, lang)}&nbsp;&nbsp;</td>" for n, f in forms[i:i + 3])
+            out.append(f"<tr>{cells}</tr>")
+        out.append("</table>")
     if e["examples"]:
         out.append("<h3>예문</h3>")
         for x in e["examples"]:
             out.append("<p>" + span(x["text"], lang, d.font_size + 2))
             if x["reading"] and d.show_reading:
                 out.append("<br>" + span(x["reading"], lang, color=c.accent))
-            if x["translation_ko"] and d.show_translation:
-                out.append("<br>" + span(x["translation_ko"], color=c.muted))
+            if d.show_translation and (x["ko"] or x["en"]):
+                out.append("<br>" + (span(x["ko"]) if x["ko"] else span(x["en"], "en")))
+            if x["credit"]:
+                out.append("<br>" + span(x["credit"], size=max(d.font_size - 2, 8), color=c.muted))
             out.append("</p>")
+        if d.show_reading and any(x["reading_auto"] and x["reading"] for x in e["examples"]):
+            out.append("<p>" + muted("예문의 읽기는 자동으로 붙인 것이라 틀릴 수 있습니다.") + "</p>")
     if e["level"]:
-        out.append("<p>" + span(LEVEL_NOTE, size=max(d.font_size - 1, 8), color=c.muted) + "</p>")
+        out.append("<p>" + muted("시험 등급은 비공식 자료에 따른 참고용입니다.") + "</p>")
     return "".join(out)
 
 
-def side_html(e: dict, d: Display, saved: dict | None) -> str:
-    c, out = d.colors, []
+def side_html(e: dict, d: Display, saved: dict | None, words: list[dict]) -> str:
+    c, lang, out = d.colors, e["language"], []
+    if chars := list(dict.fromkeys(HAN.findall(e["headword"] + e["alt_form"]))):
+        out.append("<h4>한자 보기</h4><p>" + "&nbsp;&nbsp;".join(
+            link(f"hanja:{quote(ch)}", ch, lang, c.accent) for ch in chars[:12]) + "</p>")
     for kind, title in (("synonym", "비슷한 말"), ("antonym", "반대말"), ("related", "관련 단어")):
-        if words := e["relations"][kind]:
-            links = "<br>".join(
-                f'<a style="color:{c.accent};text-decoration:none" href="search:{quote(w.split("(")[0])}">'
-                f"{span(w, e['language'], color=c.accent)}</a>" for w in words)
-            out.append(f"<h4>{title}</h4><p>{links}</p>")
+        if items := e["relations"][kind]:
+            out.append(f"<h4>{title}</h4><p>" + "<br>".join(
+                link(f"search:{quote(w.split('(')[0])}", w, lang, c.accent) for w in items) + "</p>")
+    if words:
+        out.append("<h4>이 단어가 들어간 말</h4><p>" + "<br>".join(
+            link(f"entry:{w['id']}", w["headword"], lang, c.accent)
+            + (span(f"  {w['reading']}", lang, color=c.muted) if d.show_reading else "") for w in words) + "</p>")
     out.append("<h4>학습 이력</h4><p>")
     if saved:
         out.append(span(f"단어장 등록: {saved['created_at'][:10]}"))
@@ -62,19 +109,23 @@ def side_html(e: dict, d: Display, saved: dict | None) -> str:
             out.append("<br>" + span(f"메모: {saved['memo']}"))
     else:
         out.append(span("단어장에 없는 단어입니다.", color=c.muted))
-    out.append("</p><h4>출처</h4><p>" + span(e["source_name"]) + "<br>"
-               + span(e["source_license"], color=c.muted) + "</p>")
-    return "".join(out)
+    out.append("</p><h4>출처</h4><p>" + span(f"표제어·뜻풀이: {e['source_name']}") + "<br>"
+               + span(e["source_license"], color=c.muted))
+    if e["source_kind"] != "sample" and e["korean"]:
+        out.append("<br>" + span("한국어 뜻: 국립국어원 한국어기초사전") + "<br>" + span("CC BY-SA 2.0 KR", color=c.muted))
+    return "".join(out) + "</p>"
 
 
 class DictionaryPage(QWidget):
     search_requested = Signal(str)
+    entry_requested = Signal(int)
+    hanja_requested = Signal(str)
     side_changed = Signal(str)
     message = Signal(str)
 
-    def __init__(self, db, display: Display):
+    def __init__(self, db, words, display: Display):
         super().__init__()
-        self.db, self.display, self.current = db, display, None
+        self.db, self.words, self.display, self.current = db, words, display, None
         self.status = label("검색어를 입력하세요.", "muted")
         self.results = QListWidget()
         self.results.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
@@ -107,17 +158,17 @@ class DictionaryPage(QWidget):
         layout.addWidget(split, 1)
 
     def run_search(self, query: str, language: str) -> int:
-        hits = search(self.db.conn, query, language)
+        hits = search(self.words, query, language)
         self.results.clear()
         for h in hits:
             reading = f"  {h.reading}" if h.reading and self.display.show_reading else ""
-            item = QListWidgetItem(f"{h.headword}{reading}\n{LANGUAGES[h.language]} · {h.meaning}")
+            tag = f" · {h.match}" if h.match.startswith("활용형") else ""
+            item = QListWidgetItem(f"{h.headword}{reading}\n{LANGUAGES[h.language]}{tag} · {h.meaning}")
             item.setToolTip(h.match)
             item.setData(Qt.ItemDataRole.UserRole, h.entry_id)
             self.results.addItem(item)
         if hits:
-            fuzzy = hits[0].match == "비슷한 단어"
-            self.status.setText(f"정확한 결과가 없어 비슷한 단어 {len(hits)}개를 찾았습니다." if fuzzy
+            self.status.setText(f"정확한 결과가 없어 비슷한 단어 {len(hits)}개를 찾았습니다." if hits[0].match == FUZZY
                                 else f"검색 결과 {len(hits)}개")
             self.results.setCurrentRow(0)
         else:
@@ -134,35 +185,38 @@ class DictionaryPage(QWidget):
         self.refresh()
 
     def refresh(self) -> None:
-        e = self.db.entry(self.current) if self.current else None
+        e = self.words.entry(self.current) if self.current else None
         self.vocab_button.setEnabled(e is not None)
         if e is None:
             self.detail.clear()
             self.vocab_button.setText("단어장에 추가")
             self.side_changed.emit("")
             return
-        vid = self.db.vocabulary_id(e["id"])
-        saved = next((v for v in self.db.vocabulary() if v["id"] == vid), None) if vid else None
+        saved = self.db.saved_word(e)
         self.vocab_button.setText("단어장에서 빼기" if saved else "단어장에 추가")
         self.detail.setHtml(entry_html(e, self.display))
-        self.side_changed.emit(side_html(e, self.display, saved))
+        compounds = self.words.words_with(e["headword"], e["language"], exclude=e["id"])
+        self.side_changed.emit(side_html(e, self.display, saved, compounds))
 
     def toggle_vocabulary(self) -> None:
-        if not self.current:
+        e = self.words.entry(self.current) if self.current else None
+        if e is None:
             return
-        vid = self.db.vocabulary_id(self.current)
-        if vid:
-            from ..common import confirm
+        if saved := self.db.saved_word(e):
             if not confirm(self, "단어장", "이 단어를 단어장에서 뺄까요?\n적어 둔 메모도 함께 삭제됩니다.", "빼기"):
                 return
-            self.db.delete_vocabulary(vid)
+            self.db.delete_vocabulary(saved["id"])
             self.message.emit("단어장에서 뺐습니다.")
         else:
-            added = self.db.add_vocabulary(self.current)
-            self.message.emit("단어장에 추가했습니다." if added else "이미 단어장에 있는 단어입니다.")
+            self.db.add_vocabulary(e, self.words.meaning(e["id"]))
+            self.message.emit("단어장에 추가했습니다.")
         self.refresh()
 
     def handle_link(self, url: QUrl) -> None:
-        text = url.toString(QUrl.ComponentFormattingOption.FullyEncoded)
-        if text.startswith("search:"):
-            self.search_requested.emit(unquote(text[7:]))
+        kind, _, value = url.toString(QUrl.ComponentFormattingOption.FullyEncoded).partition(":")
+        if kind == "search":
+            self.search_requested.emit(unquote(value))
+        elif kind == "hanja":
+            self.hanja_requested.emit(unquote(value))
+        elif kind == "entry" and value.isdigit():
+            self.entry_requested.emit(int(value))

@@ -7,36 +7,53 @@ from mlw.db import schema
 from mlw.db.database import Database
 
 
-def entry_id(db, query):
-    return search(db.conn, query)[0].entry_id
+def entry(words, query):
+    return words.entry(search(words, query)[0].entry_id)
 
 
-def test_sample_load_is_idempotent(db):
-    before = db.counts()["entries"]
-    assert before > 30
-    assert db.load_sample_dictionary() == 0
-    assert db.counts()["entries"] == before
-
-
-def test_vocabulary_add_duplicate_memo_delete(db):
-    eid = entry_id(db, "学习")
-    assert db.add_vocabulary(eid) is True
-    assert db.add_vocabulary(eid) is False
-    item = db.vocabulary()[0]
+def test_vocabulary_add_duplicate_memo_delete(db, words):
+    e = entry(words, "学习")
+    assert db.add_vocabulary(e, "공부하다") is True
+    assert db.add_vocabulary(e, "공부하다") is False
+    item = db.saved_word(e)
     db.set_memo(item["id"], "메모")
     assert db.vocabulary("zh")[0]["memo"] == "메모"
     assert db.vocabulary("en") == []
     db.delete_vocabulary(item["id"])
-    assert db.vocabulary() == []
+    assert db.vocabulary() == [] and db.saved_word(e) is None
 
 
-def test_vocabulary_survives_dictionary_update(db):
-    db.add_vocabulary(entry_id(db, "apple"))
-    db.conn.execute("UPDATE sources SET version='old'")
-    assert db.load_sample_dictionary() > 30
-    item = db.vocabulary()[0]
-    assert item["headword"] == "apple"
-    assert db.entry(item["entry_id"])["headword"] == "apple"
+def test_vocabulary_finds_entry_after_dictionary_change(words):
+    found = words.find("old-key:1", "ja", "勉強", "べんきょう")
+    assert words.entry(found)["headword"] == "勉強"
+    assert words.find("old-key:1", "ja", "없는말") is None
+
+
+def test_upgrade_from_version_1_keeps_user_data(tmp_path, words):
+    path = tmp_path / "v1.db"
+    conn = sqlite3.connect(path)
+    conn.executescript(schema.MIGRATIONS[0] + """
+        PRAGMA user_version = 1;
+        INSERT INTO sources VALUES (1,'샘플','x','sample','1');
+        INSERT INTO dictionary_entries(id,source_id,external_id,language,headword,reading)
+            VALUES (7,1,'en-001','en','apple','/x/');
+        INSERT INTO search_keys(entry_id,kind,key) VALUES (7,'word','apple');
+        INSERT INTO vocabulary VALUES (3,7,'en','apple','/x/','사과','내 메모','2026-01-01');
+        INSERT INTO vocabulary VALUES (4,NULL,'ja','林檎','りんご','사과','','2026-01-02');
+        INSERT INTO saved_texts VALUES (1,'en','Keep me.','2026-01-01');
+        INSERT INTO search_history(query,searched_at) VALUES ('사과','2026-01-01');
+        INSERT INTO settings VALUES ('theme','dark');""")
+    conn.close()
+    db = Database(path)
+    apple = next(v for v in db.vocabulary() if v["headword"] == "apple")
+    assert (apple["id"], apple["entry_key"], apple["memo"]) == (3, "sample:en-001", "내 메모")
+    assert words.entry(words.find("sample:en-001", "en", "apple"))["headword"] == "apple"
+    assert len(db.vocabulary()) == 2 and db.settings() == {"theme": "dark"}
+    assert db.saved_texts()[0]["original"] == "Keep me." and len(db.search_history()) == 1
+    tables = {r[0] for r in db.conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    assert "dictionary_entries" not in tables and not any(t.startswith("search_fts") for t in tables)
+    assert db.conn.execute("PRAGMA foreign_key_check").fetchall() == []
+    db.close()
 
 
 def test_history_counts_and_clear(db):
@@ -75,14 +92,6 @@ def test_persistence(tmp_path):
 def test_foreign_keys_enforced(db):
     with pytest.raises(sqlite3.IntegrityError):
         db.conn.execute("INSERT INTO vocabulary(language,headword,created_at) VALUES ('xx','a','')")
-
-
-def test_index_rebuild_after_damage(db):
-    db.conn.execute("DELETE FROM search_keys")
-    assert search(db.conn, "viron") == []
-    db.rebuild_search_index()
-    assert search(db.conn, "viron")[0].headword == "environment"
-    db.conn.execute("INSERT INTO search_fts(search_fts, rank) VALUES ('integrity-check', 1)")
 
 
 def test_newer_database_is_refused_untouched(tmp_path):

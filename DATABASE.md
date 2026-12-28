@@ -1,22 +1,36 @@
 # 데이터베이스
 
-SQLite 파일 하나: `<사용자 데이터 폴더>\database\mlw.db`. 외래키를 항상 켠다.
+개인 자료와 사전을 다른 파일로 나눈다.
 
-## 현재 표 (스키마 버전 1)
+## 개인 자료 (스키마 버전 2)
+
+`<사용자 데이터 폴더>\database\mlw.db`. 외래키를 항상 켠다.
 
 | 표 | 내용 |
 |---|---|
 | languages | 언어 코드 |
-| sources | 자료 출처, 라이선스, 종류(sample / dictionary / user / ai) |
-| dictionary_entries | 표제어, 번체, 발음, 추정 난이도, 용법 |
-| word_senses | 품사, 한국어 뜻, 원어 뜻풀이 |
-| example_sentences | 예문, 발음, 해석 |
-| word_relations | 유의어, 반의어, 관련어 |
-| search_keys, search_fts | 검색 색인. 위 표에서 다시 만들 수 있다 |
-| vocabulary | 개인 단어장. 사전이 바뀌어도 남도록 표시 내용을 복사해 둔다 |
+| vocabulary | 개인 단어장. 사전이 바뀌어도 남도록 표시 내용을 복사하고 `entry_key`로 사전과 연결한다 |
 | search_history | 검색 기록과 횟수 |
 | saved_texts | 사용자가 저장한 원문. 고치지 않고 그대로 보관한다 |
 | settings | 설정 |
+
+## 사전 (형식 2, 읽기 전용)
+
+`mlw_dictionary.db`. 구조는 `mlw/db/dictionary.py`에 있다.
+
+| 표 | 내용 |
+|---|---|
+| meta | 형식 번호, 만든 날짜 |
+| sources | 출처, 라이선스, 역할 |
+| entries | 표제어, 번체, 발음, 다른 표기, 시험 등급, 활용 종류, 사용 빈도 |
+| korean | 한국어 뜻과 그 근거 종류 |
+| senses | 원어 사전의 뜻풀이 |
+| relations | 유의어, 반의어, 관련어 |
+| examples, entry_examples | 예문과 번역, 문장별 출처 |
+| search_keys, fts_char, fts_latin | 검색 색인 |
+| hanja, hanja_keys | 한자 정보, 획순, 한자 검색 키 |
+
+사전은 고치지 않고 `dictbuild`로 다시 만들어 교체한다. 색인이 손상된 경우에도 같다.
 
 ## 마이그레이션
 
@@ -29,7 +43,6 @@ SQLite 파일 하나: `<사용자 데이터 폴더>\database\mlw.db`. 외래키�
 
 | 단계 | 표 |
 |---|---|
-| 2 | pronunciations, word_forms, 한자 관련 표 |
 | 4 | documents, document_versions, document_chunks |
 | 5 | wiki_pages, wiki_links, embeddings, tags |
 | 6 | grammar_entries, grammar_examples, reading_passages, questions, answers |

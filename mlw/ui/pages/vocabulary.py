@@ -12,7 +12,7 @@ MEMO = 4
 
 
 class VocabularyPage(QWidget):
-    entry_requested = Signal(int)
+    word_requested = Signal(object)
     message = Signal(str)
 
     def __init__(self, db, display: Display):
@@ -77,7 +77,7 @@ class VocabularyPage(QWidget):
             return
         chosen = self.selected()
         self.delete_button.setEnabled(bool(chosen))
-        self.open_button.setEnabled(len(chosen) == 1 and chosen[0]["entry_id"] is not None)
+        self.open_button.setEnabled(len(chosen) == 1)
 
     def _edited(self, item: QTableWidgetItem) -> None:
         if not self._loading and item.column() == MEMO:
@@ -85,8 +85,8 @@ class VocabularyPage(QWidget):
             self.message.emit("메모를 저장했습니다.")
 
     def open_entry(self) -> None:
-        if (chosen := self.selected()) and chosen[0]["entry_id"]:
-            self.entry_requested.emit(chosen[0]["entry_id"])
+        if chosen := self.selected():
+            self.word_requested.emit(chosen[0])
 
     def delete(self) -> None:
         chosen = self.selected()

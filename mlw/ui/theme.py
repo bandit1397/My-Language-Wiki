@@ -111,6 +111,7 @@ def apply(app: QApplication, d: Display) -> None:
         #title {{ font-size: {d.font_size + 7}pt; font-weight: 700; }}
         #section {{ font-weight: 600; }}
         #muted {{ color: {c.muted}; }}
+        #warning {{ background: {c.selected}; border-radius: 5px; padding: 8px 12px; }}
         #side {{ background: {c.surface}; border: none; border-left: 1px solid {c.border}; padding: 8px; }}
         QLineEdit, QPlainTextEdit {{
             background: {c.surface}; border: 1px solid {c.border}; border-radius: 5px; padding: 5px 8px; }}

@@ -17,3 +17,6 @@ portable.txt
 # 비밀·개인 설정
 .env*
 .claude/settings.local.json
+
+# 사전 원본과 만든 사전 파일 (용량이 크고 각각의 라이선스를 따름)
+dictdata/

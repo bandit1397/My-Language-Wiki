@@ -16,7 +16,7 @@ class SettingsPage(QWidget):
     message = Signal(str)
     check_ai = Signal()
 
-    def __init__(self, db, display: Display):
+    def __init__(self, db, dictionary, display: Display):
         super().__init__()
         self.db, self.display = db, display
         self.theme = QComboBox()
@@ -68,15 +68,18 @@ class SettingsPage(QWidget):
             data.addRow("주의", label("클라우드 동기화 폴더로 보입니다. 자료가 외부로 복사될 수 있으니 다른 위치를 사용하세요."))
         data.addRow("", label("단어장과 저장한 글은 이 컴퓨터에 암호화되지 않은 상태로 저장됩니다. 암호화는 9단계에서 추가됩니다.", "muted"))
         data.addRow("", self._row(button("폴더 열기", self._open_folder),
-                                  button("검색 색인 다시 만들기", self._rebuild),
                                   button("검색 기록 지우기", self._clear_history)))
+
+        c = QFormLayout()
+        for s in dictionary.sources():
+            c.addRow(s["name"], label(" · ".join(filter(None, (s["role"], s["license"], s["url"]))), "muted"))
 
         body = QWidget()
         layout = QVBoxLayout(body)
         layout.setContentsMargins(20, 16, 20, 20)
         layout.setSpacing(10)
         layout.addWidget(label("환경설정", "title"))
-        for title, form in (("표시", view), ("로컬 AI", ai), ("이 컴퓨터", pc), ("내 자료", data)):
+        for title, form in (("표시", view), ("로컬 AI", ai), ("이 컴퓨터", pc), ("내 자료", data), ("사전 출처와 라이선스", c)):
             form.setHorizontalSpacing(24)
             form.setVerticalSpacing(8)
             form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
@@ -138,9 +141,6 @@ class SettingsPage(QWidget):
 
     def _open_folder(self) -> None:
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(paths.data_dir())))
-
-    def _rebuild(self) -> None:
-        self.message.emit(f"표제어 {self.db.rebuild_search_index():,}개의 검색 색인을 다시 만들었습니다.")
 
     def _clear_history(self) -> None:
         if confirm(self, "검색 기록", "검색 기록을 모두 지울까요?", "지우기"):

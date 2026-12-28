@@ -20,12 +20,11 @@ def dispose(w):
 
 
 @pytest.fixture
-def window(qapp, db, monkeypatch):
+def window(qapp, db, words, monkeypatch):
     monkeypatch.setattr(ollama, "check_status", lambda port: ollama.OllamaStatus(True, ["fake:1b"]))
-    for module in (sentence, vocabulary):
+    for module in (dictionary, sentence, vocabulary):
         monkeypatch.setattr(module, "confirm", lambda *a: True)
-    monkeypatch.setattr("mlw.ui.common.confirm", lambda *a: True)
-    w = mw.MainWindow(db)
+    w = mw.MainWindow(db, words)
     w.show()
     yield w
     w.close()
@@ -123,11 +122,11 @@ def test_theme_font_and_reading_settings(window, db):
     assert window.display.font_size == 20
 
 
-def test_corrupt_settings_do_not_crash(qapp, db, monkeypatch):
+def test_corrupt_settings_do_not_crash(qapp, db, words, monkeypatch):
     monkeypatch.setattr(ollama, "check_status", lambda port: ollama.OllamaStatus(False))
     for key in ("font_size", "cjk_size", "ollama_port", "theme", "language"):
         db.set_setting(key, "garbage")
-    w = mw.MainWindow(db)
+    w = mw.MainWindow(db, words)
     assert w.display.font_size == 11
     w.close()
     dispose(w)
@@ -145,23 +144,112 @@ def test_related_word_link_searches(window):
     assert window.search_box.text() == "学习"
 
 
-def test_reload_same_page_after_index_rebuild(window):
-    window.search_for("환경")
-    window.settings._rebuild()
-    window.search_for("환경")
-    assert window.dictionary.results.count() >= 3
+def test_all_sample_entries_render(window, words):
+    for row in words.conn.execute("SELECT id FROM entries").fetchall():
+        window.open_entry(row["id"])
+        assert window.dictionary.detail.toPlainText()
 
 
-def test_all_entries_render(window, db):
-    for row in db.conn.execute("SELECT id FROM dictionary_entries").fetchall():
-        assert dictionary.entry_html(db.entry(row["id"]), window.display)
+def test_vocabulary_word_missing_from_dictionary(window, db):
+    db.add_vocabulary({"key": "x:1", "language": "en", "headword": "nonexistentword", "reading": ""}, "뜻")
+    window.open_word(db.vocabulary()[0])
+    assert "없는 단어" in window.statusBar().currentMessage()
 
 
-def test_self_test_reports(qapp, tmp_path, monkeypatch):
+def test_notice_when_only_sample(qapp, db, words, monkeypatch):
+    monkeypatch.setattr(ollama, "check_status", lambda port: ollama.OllamaStatus(False))
+    w = mw.MainWindow(db, words, "사전 파일이 없습니다.")
+    w.show()
+    assert w.home.notice.isVisible()
+    w.close()
+    dispose(w)
+
+
+@pytest.fixture
+def full(qapp, db, real, monkeypatch):
+    monkeypatch.setattr(ollama, "check_status", lambda port: ollama.OllamaStatus(False))
+    w = mw.MainWindow(db, real)
+    w.show()
+    yield w
+    w.close()
+    dispose(w)
+
+
+def test_real_entry_shows_sources_and_conjugation(full):
+    full.search_for("食べました")
+    text = full.dictionary.detail.toPlainText()
+    assert "먹다" in text and "食べて" in text and "2그룹" in text
+    assert "JMdict" in full.side.toPlainText() and "한국어기초사전" in full.side.toPlainText()
+
+
+def test_hanja_page(full, qapp):
+    full.go("한자사전")
+    full.hanja.box.setText("배울 학")
+    full.hanja.run_search()
+    assert {"学", "學"} <= {full.hanja.results.item(i).text()[0] for i in range(full.hanja.results.count())}
+    full.open_hanja("學")
+    text = full.hanja.detail.toPlainText()
+    assert "배울 학" in text and "16획" in text and "ガク" in text
+    assert len(full.hanja.strokes.strokes) == 16
+    full.hanja.strokes.progress = 2.5
+    assert not full.hanja.strokes.grab().isNull()
+    full.hanja.box.setText("abcxyz")
+    full.hanja.run_search()
+    assert full.hanja.detail.toPlainText() == "" and not full.hanja.strokes.isVisible()
+
+
+def test_links_between_dictionary_and_hanja(full):
+    full.search_for("学校")
+    full.dictionary.handle_link(QUrl("hanja:%E6%A0%A1"))
+    assert page(full) is full.hanja and full.hanja.current == "校"
+    target = full.words.words_with("校", "ja")[0]
+    full.hanja.handle_link(QUrl(f"entry:{target['id']}"))
+    assert page(full) is full.dictionary and full.dictionary.current == target["id"]
+
+
+def test_self_test_reports(qapp, real, tmp_path, monkeypatch):
     # 감사 훅은 되돌릴 수 없지만 루프백은 허용하므로 다른 시험에 영향이 없다
     netguard.install()
     monkeypatch.setattr(ollama, "check_status", lambda port: ollama.OllamaStatus(False))
     report = tmp_path / "r.txt"
     mlw_app.self_test(report)
     text = report.read_text(encoding="utf-8-sig")
-    assert "[정상] 외부 네트워크 차단" in text and "[정상] 화면 만들기" in text
+    # offscreen 에는 글꼴 목록이 없다. 글꼴은 배포본 점검(build.ps1)이 실제 화면으로 확인한다
+    assert [x for x in text.splitlines() if x.startswith("[실패]") and "글꼴" not in x] == []
+    assert text.count("[정상]") >= 10
+
+
+@pytest.mark.parametrize("arrange,expected", [(None, 0), ("newer", 1), ("broken", 1)])
+def test_main_starts_like_the_real_program(qapp, monkeypatch, tmp_path, arrange, expected):
+    """main() 을 처음부터 끝까지 실행한다. 창을 띄운 뒤 바로 끝낸다."""
+    import sqlite3
+    import sys
+
+    from PySide6.QtWidgets import QMessageBox
+
+    from mlw.core import paths
+    shown, boxes = [], []
+    monkeypatch.setattr(ollama, "check_status", lambda port: ollama.OllamaStatus(False))
+    monkeypatch.setattr(sys, "argv", ["mlw"])
+    monkeypatch.setattr(sys, "excepthook", sys.excepthook)
+    monkeypatch.setattr("PySide6.QtWidgets.QApplication", lambda argv: qapp)
+    monkeypatch.setattr(qapp, "exec", lambda: shown.extend(
+        w for w in qapp.topLevelWidgets() if isinstance(w, mw.MainWindow) and w.isVisible()) or 0, raising=False)
+    monkeypatch.setattr(QMessageBox, "critical", lambda *a: boxes.append(a[2]))
+    if arrange:
+        paths.ensure_dirs()
+        if arrange == "broken":
+            paths.database_path().write_bytes(b"not a database" * 100)
+        else:
+            conn = sqlite3.connect(paths.database_path())
+            conn.execute("PRAGMA user_version = 999")
+            conn.close()
+    before = paths.database_path().read_bytes() if arrange else b""
+    assert mlw_app.main() == expected
+    if arrange:
+        assert len(boxes) == 1 and not shown
+        assert paths.database_path().read_bytes() == before
+    else:
+        assert len(shown) == 1 and not boxes
+        shown[0].close()
+        dispose(shown[0])

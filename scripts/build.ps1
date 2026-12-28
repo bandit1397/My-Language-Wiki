@@ -24,12 +24,26 @@ $out = Join-Path $root 'dist\MyLanguageWiki'
 Copy-Item (Join-Path $PSScriptRoot 'selftest.bat') $out
 Copy-Item (Join-Path $PSScriptRoot '*.txt') $out
 Copy-Item (Join-Path $root 'LICENSES.md') $out
+$dict = Join-Path $root 'dictdata\mlw_dictionary.db'
+if (-not (Test-Path $dict)) { throw 'Dictionary missing. Run: python -m dictbuild.build' }
+New-Item -ItemType Directory -Force (Join-Path $out 'dictionary') | Out-Null
+Copy-Item $dict (Join-Path $out 'dictionary')
 
 $report = Join-Path $root 'build\selftest.txt'
 if (Test-Path $report) { Remove-Item $report }
 $p = Start-Process (Join-Path $out 'MyLanguageWiki.exe') -ArgumentList '--self-test', "`"$report`"" -Wait -PassThru
 Get-Content $report -Encoding UTF8
 if ($p.ExitCode -ne 0) { throw 'Self-test of the packaged program failed.' }
+
+# Start the program the way a user does and make sure the main window (not an error box) opens.
+$env:MLW_DATA_DIR = Join-Path $root 'build\startup-data'
+if (Test-Path $env:MLW_DATA_DIR) { Remove-Item $env:MLW_DATA_DIR -Recurse -Force }
+$p = Start-Process (Join-Path $out 'MyLanguageWiki.exe') -PassThru
+for ($i = 0; $i -lt 80 -and -not $p.MainWindowTitle -and -not $p.HasExited; $i++) { Start-Sleep -Milliseconds 250; $p.Refresh() }
+$title = $p.MainWindowTitle
+if (-not $p.HasExited) { [void]$p.CloseMainWindow(); if (-not $p.WaitForExit(8000)) { Stop-Process -Id $p.Id -Force } }
+if ($title -ne 'My Language Wiki' -or $p.ExitCode -ne 0) { throw "Startup check failed. Window: '$title'" }
+"startup check: main window opened and closed normally"
 
 $zip = Join-Path $root "dist\MyLanguageWiki-$version-win64.zip"
 if (Test-Path $zip) { Remove-Item $zip }
