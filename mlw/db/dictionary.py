@@ -12,7 +12,7 @@ import sqlite3
 import sys
 from pathlib import Path
 
-from ..core import paths, textutil
+from ..core import paths, romaji, textutil
 
 FORMAT = 2
 FILE_NAME = "mlw_dictionary.db"
@@ -298,20 +298,23 @@ class Dictionary:
         row = self.conn.execute("SELECT * FROM hanja WHERE char=?", (char,)).fetchone()
         return dict(row) if row else None
 
-    def search_hanja(self, query: str, limit: int = 60) -> list[dict]:
-        """한자가 들어 있으면 그 한자들을, 아니면 훈음·병음·음독·훈독으로 찾는다."""
+    def search_hanja(self, query: str, limit: int = 120) -> list[dict]:
+        """한자가 들어 있으면 그 한자들을, 아니면 훈음·병음·음독·훈독으로 찾는다. 음독·훈독은 알파벳(gaku)으로 써도 된다."""
         direct = [h for c in dict.fromkeys(query) if (h := self.hanja(c))]
         if direct:
             return direct[:limit]
         keys = {textutil.normalize(query).replace(" ", "")}
         if query.strip() and textutil.detect_language(query) == "en":
             keys.add(textutil.normalize_pinyin(query))
+        kana = romaji.readings(query)
         found = []
-        for key in filter(None, keys):
+        # 쓴 그대로의 발음(병음과 일본어 발음)을 흔한 순서로 먼저, 긴 소리를 줄여 쓴 것으로 본 발음(ko → こう)을 뒤에 둔다
+        for group, most in ((sorted(filter(None, {*keys, *kana[:1]})), limit), (kana[1:], 30)):
             found += [dict(r) for r in self.conn.execute(
-                """SELECT h.* FROM hanja_keys k JOIN hanja h ON h.char=k.char
-                   WHERE k.key=? ORDER BY h.rank LIMIT ?""", (key, limit))]
-        return list({h["char"]: h for h in found}.values())[:limit]
+                f"""SELECT h.* FROM hanja h WHERE h.char IN
+                      (SELECT char FROM hanja_keys WHERE key IN ({','.join('?' * len(group))}))
+                    ORDER BY h.rank LIMIT ?""", (*group, most))]
+        return list({h["char"]: h for h in found}.values())
 
     def words_with(self, text: str, language: str, limit: int = 12, exclude: int = 0) -> list[dict]:
         """그 글자나 단어가 들어간 말을 흔한 순서로."""

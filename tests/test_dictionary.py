@@ -115,6 +115,20 @@ def test_real_hanja(real):
     assert [x["char"] for x in real.search_hanja("学校")] == ["学", "校"]
 
 
+@pytest.mark.parametrize("query,first", [
+    ("gaku", "学"), ("GAKU", "学"), ("yama", "山"), ("taberu", "食"), ("umi", "海"), ("がく", "学"), ("xue", "学"), ("xué", "学"),
+])
+def test_real_hanja_in_alphabet(real, query, first):
+    assert real.search_hanja(query)[0]["char"] == first
+
+
+def test_real_hanja_alphabet_mixes_pinyin_and_japanese(real):
+    found = [h["char"] for h in real.search_hanja("shi")]
+    assert {"是", "十", "市", "四"} <= set(found) and len(found) == len(set(found))
+    assert "高" in [h["char"] for h in real.search_hanja("ko")]  # こう 를 줄여 쓴 것
+    assert real.search_hanja("hello") == [] and real.search_hanja("  ") == []
+
+
 def test_real_examples_have_credit(real):
     missing = real.conn.execute("SELECT COUNT(*) FROM examples WHERE credit=''").fetchone()[0]
     assert missing == 0

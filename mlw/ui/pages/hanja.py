@@ -138,7 +138,7 @@ class HanjaPage(QWidget):
         super().__init__()
         self.words, self.display, self.current = words, display, None
         self.box = QLineEdit()
-        self.box.setPlaceholderText("한자, 훈음(배울 학), 병음(xue), 음독·훈독(がく)으로 검색")
+        self.box.setPlaceholderText("한자, 훈음(배울 학), 병음(xue), 음독·훈독(がく, gaku)으로 검색")
         self.box.setMaxLength(50)
         self.box.returnPressed.connect(self.run_search)
         self.status = label("한자를 검색하세요. 여러 글자를 넣으면 모두 보여 줍니다.", "muted")

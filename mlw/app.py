@@ -58,6 +58,7 @@ def self_test(report: Path) -> int:
         words, notice = open_best()
         check(f"사전 파일 ({sum(words.counts().values()):,}개 표제어)", lambda: not notice and not words.is_sample)
         check("한자사전", lambda: "배울 학" in words.hanja("學")["hun"])
+        check("한자사전: 일본어 알파벳 발음", lambda: words.search_hanja("gaku")[0]["char"] == "学")
         for name, query, expected in (("영어", "apple", "apple"), ("일본어", "べんきょう", "勉強"),
                                       ("일본어 알파벳 발음", "benkyou", "勉強"),
                                       ("중국어 병음", "xuexi", "学习"), ("초성", "ㅎㄱ", ""), ("일본어 활용형", "食べました", "食べる")):
