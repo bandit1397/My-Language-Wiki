@@ -11,6 +11,7 @@ mlw/
     protect.py      저장소 전체를 암호화하거나 풀기. 중간에 꺼지면 이어서 한다
     backup.py       암호화한 백업과 복원
     search.py       통합 검색
+    romaji.py       알파벳으로 쓴 일본어 발음 → 히라가나
     japanese.py     일본어 활용표와 활용형의 원형 찾기
     english.py      영어 규칙 변화형의 원형 찾기
     textutil.py     정규화, 초성, 병음, 언어 감지, 문장 분리

@@ -6,9 +6,10 @@ import difflib
 from dataclasses import dataclass
 
 from ..db.dictionary import (CHOSEONG, FORM, GLOSS, MEANING, PINYIN, READING, WORD, Dictionary, spaced)
-from . import english, japanese, textutil
+from . import english, japanese, romaji, textutil
 
 EXACT, INFLECTED, PREFIX, PARTIAL, FUZZY = "정확", "활용형", "앞부분 일치", "부분 일치", "비슷한 단어"
+ROMAJI = "알파벳 발음"
 _KIND_ORDER = {WORD: 0, READING: 1, PINYIN: 1, FORM: 1, MEANING: 1, CHOSEONG: 1, GLOSS: 3}
 
 
@@ -45,6 +46,9 @@ def search(d: Dictionary, query: str, language: str = "", limit: int = 60) -> li
     for key, kinds, _ in targets:
         add(_exact(d, key, kinds, language, limit), 0, EXACT)
     _inflected(d, norm, language, add)
+    kana = romaji.readings(query) if language in ("", "ja") else []
+    if kana:
+        _romaji(d, kana, language, limit, any(score[:2] == (0, 0) for score, _ in found.values()), add)
     if len(found) < limit:
         for key, _, kinds in targets:
             add(_prefix(d, key, kinds, language, limit), 2, PREFIX)
@@ -117,6 +121,29 @@ def _inflected(d: Dictionary, norm: str, language: str, add) -> None:
             rows = [tuple(r) for r in rows if r[0] not in seen]
             seen.update(r[0] for r in rows)
             add(rows, 1, f"{INFLECTED}: {name}")
+
+
+def _romaji(d: Dictionary, kana: list[str], language: str, limit: int, is_word: bool, add) -> None:
+    """알파벳으로 쓴 일본어 발음. is_word 는 같은 철자의 영어 단어가 있는지(make, tokyo)이며, 그때는 조금만 보인다."""
+    def rows(keys: list[str], most: int) -> list[tuple]:
+        return [(r[0], READING, r[1], r[2]) for r in d.conn.execute(
+            f"""SELECT k.entry_id, k.rank, k.key FROM search_keys k WHERE k.key IN ({','.join('?' * len(keys))})
+                AND k.kind IN (?,?) AND k.language='ja' ORDER BY k.rank LIMIT ?""", (*keys, WORD, READING, most))]
+
+    direct, guesses = kana[0], kana[1:]
+    few = is_word and language != "ja"
+    add([r[:3] for r in rows([direct], limit)], 0, f"{ROMAJI}: {direct}")
+    if few and len(direct) < 2:  # go, to, no
+        return
+    if guesses:
+        for r in rows(guesses, 5 if few else 20):
+            # 쓴 그대로의 드문 단어보다 긴 소리를 줄여 쓴 흔한 단어를 먼저 보인다 (kohi → コーヒー)
+            add([(r[0], r[1], r[2] + 200)], 1 if few else 0, f"{ROMAJI}: {r[3]}")
+    if few:
+        return
+    _inflected(d, direct, "ja", add)
+    if len(direct) >= 3 or language == "ja":
+        add(_prefix(d, direct, (WORD, READING), "ja", limit), 2, PREFIX)
 
 
 def _fuzzy(d: Dictionary, key: str, kinds: tuple, language: str) -> list:

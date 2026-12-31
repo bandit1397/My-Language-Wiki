@@ -116,7 +116,7 @@ class MainWindow(QMainWindow):
         self.search_box = QLineEdit()
         self.search_box.setObjectName("search")
         self.search_action = self.search_box.addAction(icons.icon("search", "#7886a0"), QLineEdit.ActionPosition.LeadingPosition)
-        self.search_box.setPlaceholderText("단어, 뜻, 초성, 병음, 히라가나로 검색 (Ctrl+F)")
+        self.search_box.setPlaceholderText("단어, 뜻, 초성, 병음, 일본어 발음으로 검색 (Ctrl+F)")
         self.search_box.setClearButtonEnabled(True)
         self.search_box.setMaxLength(200)
         self.search_box.returnPressed.connect(self.run_search)

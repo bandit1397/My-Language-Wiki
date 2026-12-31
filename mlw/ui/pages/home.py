@@ -105,7 +105,7 @@ class HomePage(QWidget):
             column.addWidget(widget)
             row.addLayout(column, part)
         layout.addLayout(row, 1)
-        layout.addWidget(label("검색창에서 초성(ㅎㄱ), 병음(xuexi), 히라가나(べんきょう), 활용형(食べました, went)으로도 찾을 수 있습니다.", "muted"))
+        layout.addWidget(label("검색창에서 초성(ㅎㄱ), 병음(xuexi), 일본어 발음(べんきょう, benkyou), 활용형(食べました, went)으로도 찾을 수 있습니다.", "muted"))
 
     @staticmethod
     def _open(item: QListWidgetItem, signal) -> None:

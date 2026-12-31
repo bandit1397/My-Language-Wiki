@@ -1,5 +1,6 @@
 import pytest
 
+from mlw.core import romaji
 from mlw.core import search as s
 
 
@@ -54,6 +55,51 @@ def test_no_match(words):
 def test_english_inflection(words):
     hit = s.search(words, "negotiated")[0]
     assert hit.headword == "negotiate" and hit.match.startswith(s.INFLECTED)
+
+
+@pytest.mark.parametrize("query", ["benkyou", "BENKYOU", "benkyō", "benkyo", "ben kyou"])
+def test_japanese_in_alphabet(words, query):
+    hit = s.search(words, query)[0]
+    assert (hit.headword, hit.match) == ("勉強", "알파벳 발음: べんきょう")
+
+
+def test_alphabet_respects_language_filter(words):
+    assert heads(words, "benkyou", "ja") == ["勉強"]
+    assert heads(words, "benkyou", "en") == heads(words, "benkyou", "zh") == []
+
+
+@pytest.mark.parametrize("query,first,also", [
+    ("tabemashita", "食べる", ""), ("toukyou", "東京", ""), ("tokyo", "東京", ""), ("kohi", "珈琲", ""),
+    ("gakko", "学校", ""), ("shimbun", "新聞", ""), ("konnichiwa", "今日は", ""), ("tsuzuku", "続く", ""),
+    ("make", "make", "負け"), ("sushi", "sushi", "寿司"), ("apple", "apple", "林檎"), ("xuexi", "学习", ""),
+    ("ramen", "拉麺", "ラーメン"), ("Ōsaka", "大阪", ""), ("onēsan", "お姉さん", ""),
+])
+def test_alphabet_with_the_real_dictionary(real, query, first, also):
+    found = heads(real, query)
+    assert found[0] == first and (not also or also in found[:12])
+
+
+@pytest.mark.parametrize("text,kana", [
+    ("gakkou", "がっこう"), ("matcha", "まっちゃ"), ("kin'en", "きんえん"), ("kinen", "きねん"), ("onna", "おんな"),
+    ("honn", "ほん"), ("sinbun", "しんぶん"), ("shimbun", "しんぶん"), ("tya", "ちゃ"), ("ra-men", "らーめん"),
+    ("fairu", "ふぁいる"), ("Ōsaka", "おうさか"), ("nyuusu", "にゅうす"), ("wo", "を"),
+])
+def test_romaji_as_written(text, kana):
+    assert romaji.readings(text)[0] == kana
+
+
+def test_romaji_guesses():
+    assert "おおさか" in romaji.readings("Ōsaka") and "こーひー" in romaji.readings("koohii")
+    assert "こんにちは" in romaji.readings("konnichiwa") and "ぱーてぃー" in romaji.readings("paatii")
+
+
+@pytest.mark.parametrize("text", ["", " ", "-", "'", "hello", "xuexi", "abc1", "勉強", "공부", "a" * 41])
+def test_not_romaji(text):
+    assert romaji.readings(text) == []
+
+
+def test_romaji_guesses_are_limited():
+    assert len(romaji.readings("aiueokakikukekosasisusesotatituteto")) <= romaji.MAX_GUESSES
 
 
 def test_long_input_is_safe(words):
