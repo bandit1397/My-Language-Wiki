@@ -7,8 +7,9 @@ from PySide6.QtCore import Qt, QUrl, Signal
 from PySide6.QtWidgets import QHBoxLayout, QListWidget, QListWidgetItem, QSplitter, QTextBrowser, QVBoxLayout, QWidget
 
 from ...core import japanese
-from ...core.search import FUZZY, search
+from ...core.search import EXACT, FUZZY, search
 from ...db.database import LANGUAGES
+from ...nlp import compound
 from ..common import button, confirm, label
 from ..speech import Item
 from ..theme import Display, span
@@ -99,6 +100,18 @@ def entry_html(e: dict, d: Display, speak: bool = False) -> str:
     return "".join(out)
 
 
+def compound_html(x: compound.Compound, d: Display) -> str:
+    c = d.colors
+    part = lambda word, number, meaning: ("<li>" + (link(f"entry:{number}", word, "zh", c.accent) if number else span(word, "zh"))
+                                          + span(f"  {meaning}", bold=True) + "</li>")
+    return ("<p>" + span(x.word, "zh", d.cjk_size, bold=True) + "</p><p>"
+            + (span(x.reading, "zh", d.font_size + 2, c.accent) + "&nbsp;&nbsp;&nbsp;" if d.show_reading else "")
+            + span("중국어", color=c.muted) + "</p><h3>두 단어를 합친 뜻</h3><p>" + span(x.meaning, size=d.font_size + 2, bold=True)
+            + "</p><ol>" + part(x.head, x.head_id, x.head_meaning) + part(x.tail, x.tail_id, x.tail_meaning) + "</ol><p>"
+            + span("사전에 없는 말이라 두 단어의 뜻을 합쳐 보인 것입니다. 실제로 쓰는 이름과 다를 수 있습니다. "
+                   "단어를 누르면 사전의 뜻을 모두 볼 수 있습니다.", color=c.muted) + "</p>")
+
+
 def side_html(e: dict, d: Display, saved: dict | None, words: list[dict], learned: dict | None = None) -> str:
     c, lang, out = d.colors, e["language"], []
     if chars := list(dict.fromkeys(HAN.findall(e["headword"] + e["alt_form"]))):
@@ -142,6 +155,7 @@ class DictionaryPage(QWidget):
     def __init__(self, db, words, display: Display):
         super().__init__()
         self.db, self.words, self.display, self.current = db, words, display, None
+        self.compound = None
         self.status = label("검색어를 입력하세요.", "muted")
         self.results = QListWidget()
         self.results.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
@@ -180,6 +194,7 @@ class DictionaryPage(QWidget):
     def run_search(self, query: str, language: str) -> int:
         hits = search(self.words, query, language)
         self.results.clear()
+        extra = compound.split(query, self.words) if language in ("", "zh") else None
         for h in hits:
             reading = f"  {h.reading}" if h.reading and self.display.show_reading else ""
             tag = f" · {h.match}" if h.match.startswith("활용형") else ""
@@ -187,21 +202,31 @@ class DictionaryPage(QWidget):
             item.setToolTip(h.match)
             item.setData(Qt.ItemDataRole.UserRole, h.entry_id)
             self.results.addItem(item)
-        if hits:
+        if extra:  # 다른 언어의 정확한 결과 다음, 비슷한 단어보다는 앞
+            item = QListWidgetItem(f"{extra.word}{'  ' + extra.reading if self.display.show_reading else ''}\n중국어 · {extra.meaning}")
+            item.setToolTip("두 단어를 합친 뜻")
+            item.setData(Qt.ItemDataRole.UserRole, extra)
+            self.results.insertItem(sum(h.match == EXACT for h in hits), item)
+        if extra and not any(h.match == EXACT for h in hits):
+            self.status.setText("사전에 없는 말이라 두 단어를 합친 뜻을 보여 줍니다.")
+            self.results.setCurrentRow(0)
+        elif hits:
             self.status.setText(f"정확한 결과가 없어 비슷한 단어 {len(hits)}개를 찾았습니다." if hits[0].match == FUZZY
                                 else f"검색 결과 {len(hits)}개")
             self.results.setCurrentRow(0)
         else:
             self.status.setText("검색 결과가 없습니다.")
             self.show_entry(None)
-        return len(hits)
+        return len(hits) + bool(extra)
 
     def _selected(self, item: QListWidgetItem | None, _previous=None) -> None:
         if item:
-            self.show_entry(item.data(Qt.ItemDataRole.UserRole))
+            value = item.data(Qt.ItemDataRole.UserRole)
+            extra = value if isinstance(value, compound.Compound) else None
+            self.show_entry(None if extra else value, extra)
 
-    def show_entry(self, entry_id: int | None) -> None:
-        self.current = entry_id
+    def show_entry(self, entry_id: int | None, extra: compound.Compound | None = None) -> None:
+        self.current, self.compound = entry_id, extra
         self.refresh()
 
     def refresh(self) -> None:
@@ -209,7 +234,8 @@ class DictionaryPage(QWidget):
         self.vocab_button.setEnabled(e is not None)
         self.listen_button.setEnabled(e is not None)
         if e is None:
-            self.detail.clear()
+            self.detail.setHtml(compound_html(self.compound, self.display) if self.compound else "")
+            self.listen_button.setEnabled(self.compound is not None)
             self.vocab_button.setText("단어장에 추가")
             self.side_changed.emit("")
             return
@@ -220,6 +246,9 @@ class DictionaryPage(QWidget):
         self.side_changed.emit(side_html(e, self.display, saved, compounds, self.db.reviews.words().get(saved["id"]) if saved else None))
 
     def say(self) -> None:
+        if self.compound:
+            self.speak.emit([Item(self.compound.word, "zh", self.compound.reading)])
+            return
         if e := self.words.entry(self.current) if self.current else None:
             self.speak.emit([Item(e["headword"], e["language"], e["reading"] if e["language"] != "en" else "")])
 

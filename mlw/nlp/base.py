@@ -40,6 +40,7 @@ class Analysis:
     chunks: list[tuple[str, str]] = field(default_factory=list)  # (글자, 성분 부호)
     grammar: list[Point] = field(default_factory=list)
     expressions: list[tuple[str, int, str]] = field(default_factory=list)  # (표현, 표제어 번호, 뜻)
+    compounds: list = field(default_factory=list)  # 중국어: 사전에 없는 말을 앞말과 뒷말로 푼 것 (compound.Compound)
     clauses: list[tuple[str, str]] = field(default_factory=list)  # (종류, 글자)
     traditional: str = ""
     simplified: str = ""

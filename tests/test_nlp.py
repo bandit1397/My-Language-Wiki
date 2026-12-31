@@ -2,6 +2,7 @@ import sys
 
 import pytest
 
+from mlw.nlp import compound
 from mlw.nlp import chinese, english, hangul, japanese
 from mlw.nlp.analyzer import analyze
 
@@ -75,6 +76,38 @@ def test_chinese_details(real):
     assert token(a, "学习").reading == "xué xí" and a.traditional == "我每天學習漢語。"
     assert ("跑", "V") in analyze("他跑得很快。", "zh", real).chunks
     assert ("快", "C") in analyze("他跑得很快。", "zh", real).chunks
+
+
+@pytest.mark.parametrize("word,meaning", [
+    ("服务局", "서비스 + 국(기관)"), ("服務局", "서비스 + 국(기관)"), ("服务中心", "서비스 + 센터"), ("教育局", "교육 + 국(기관)"),
+    ("销售部", "판매 + 부(부서)"),
+])
+def test_chinese_compound(real, word, meaning):
+    c = compound.split(word, real)
+    assert (c.word, c.meaning) == (word, meaning) and len(c.reading.split()) == len(word)
+
+
+@pytest.mark.parametrize("word", ["邮政局", "服务台", "服务", "局", "局局局", "", "apple", "食堂に局", "服务 局", "局" * 50])
+def test_known_or_unclear_words_are_not_combined(real, word):
+    assert compound.split(word, real) is None
+
+
+def test_every_tail_links_to_the_right_entry(real):
+    for tail, (reading, _) in compound.TAILS.items():
+        c = next(c for head in ("服务", "教育", "手机") if (c := compound.combine(head, tail, real)))
+        entry = real.entry(c.tail_id)
+        assert (entry["headword"], entry["reading"]) == (tail, reading)
+
+
+def test_chinese_compound_in_sentence(real):
+    a = analyze("他在教育局工作。", "zh", real)
+    assert [c.word for c in a.compounds] == ["教育局"]
+    assert a.traditional == "他在教育局工作。"  # 侷(좁다)가 아니다
+    office = real.entry(a.compounds[0].tail_id)
+    assert office["senses"][0]["definition"] == "office" and a.compounds[0].tail_id in [t.entry_id for t in a.tokens]
+    assert next(t for t in a.tokens if t.surface == "局").meaning.startswith("국(기관)")
+    for text in ("同学站起来回答问题。", "老师所说的话很重要。", "比赛一局定胜负。", "这个问题的中心是教育。"):
+        assert analyze(text, "zh", real).compounds == []
 
 
 def test_english(real):

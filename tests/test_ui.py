@@ -276,6 +276,22 @@ def test_links_between_dictionary_and_hanja(full):
     assert page(full) is full.dictionary and full.dictionary.current == target["id"]
 
 
+def test_compound_word_in_dictionary(full):
+    full.search_for("服务局")
+    d = full.dictionary
+    assert page(full) is d and d.compound.word == "服务局" and d.current is None
+    assert "서비스 + 국(기관)" in d.detail.toPlainText() and "사전에 없는 말" in d.detail.toPlainText()
+    assert not d.vocab_button.isEnabled() and d.listen_button.isEnabled()
+    said = []
+    d.speak.connect(said.append)
+    d.listen_button.click()
+    assert said[0][0].text == "服务局"
+    d.handle_link(QUrl(f"entry:{d.compound.head_id}"))
+    assert d.compound is None and "服务" in d.detail.toPlainText() and d.vocab_button.isEnabled()
+    full.search_for("邮局")
+    assert d.compound is None and "우체국" in d.detail.toPlainText()
+
+
 def test_self_test_skips_when_memory_is_short(qapp, real, tmp_path, monkeypatch):
     from mlw.core import hardware
     from mlw.ingest import ocr

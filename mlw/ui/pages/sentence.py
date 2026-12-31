@@ -166,6 +166,11 @@ def analysis_html(a: Analysis | None, sentence: str, language: str, notes: dict,
                  + ("<br>" + _link(f"save:{t.entry_id}", "+단어장", "ko", c.accent) if t.entry_id else "")]
         rows.append("<tr>" + "".join(f'<td style="padding:4px 8px;">{x}</td>' for x in cells) + "</tr>")
     out.append(title("단어") + '<table cellspacing="0" width="100%">' + "".join(rows) + "</table>")
+    if a.compounds:
+        out.append(title("합쳐서 보면") + "<p>" + "<br>".join(
+            span(x.word, language, bold=True) + (span(f"  {x.reading}", language, color=c.muted) if d.show_reading else "")
+            + span(f"  {x.meaning}") for x in a.compounds)
+            + "<br>" + muted("사전에 없는 말이라 두 단어의 뜻을 합쳐 보인 것입니다. 실제로 쓰는 이름과 다를 수 있습니다.") + "</p>")
     if a.expressions:
         out.append(title("숙어·표현") + "<p>" + "<br>".join(
             f"{_link(f'entry:{i}', w, language, c.accent)}{span('  ' + m)}" for w, i, m in a.expressions) + "</p>")

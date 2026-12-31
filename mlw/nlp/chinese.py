@@ -7,6 +7,7 @@ import unicodedata
 
 from ..core.textutil import normalize_pinyin
 from ..db.dictionary import WORD, Dictionary
+from . import compound
 from .base import Analysis, Token
 
 _HAN = re.compile(r"[\u3400-\u9fff]")
@@ -139,6 +140,13 @@ def analyze(text: str, words: Dictionary) -> Analysis:
         simplified.append(best["headword"] if best else word)
         traditional.append((best["alt_form"] or best["headword"]) if best else word)
         a.tokens.append(t)
+    for i in range(len(parts) - 1):
+        # 同学站起来(서다)처럼 뒷말이 명사가 아니면 합치지 않는다
+        if tags[i] in ("NN", "NR") and tags[i + 1] == "NN" and (c := compound.combine(parts[i], parts[i + 1], words)):
+            a.compounds.append(c)
+            a.tokens[i + 1].meaning = f"{c.tail_meaning} (앞말에 붙은 뜻)"
+            a.tokens[i + 1].entry_id = c.tail_id or a.tokens[i + 1].entry_id
+            traditional[i + 1] = c.tail_traditional
     a.simplified, a.traditional = "".join(simplified), "".join(traditional)
     for i, word in enumerate(parts):
         if word == "得" and a.tokens[i].pos == "조사" and i + 1 < len(parts):  # 동사 + 得 + 보어
