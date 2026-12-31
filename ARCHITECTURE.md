@@ -106,6 +106,8 @@ tests/
 | cognate | 한자가 같은 한국어 한자어 | 뜻이 아니라 별도 항목, "뜻은 다를 수 있음" |
 | sample | 내장 샘플 | |
 
+한국어 뜻이 없는 일본어 명사가 동사의 ます형과 표기·읽기가 모두 같으면 `Dictionary.base_verb`가 그 동사의 direct 뜻을 찾는다. 사전에 저장하지 않고 볼 때마다 찾으며, 화면에는 "동사 削る의 뜻"으로 구분한다. 단어장과 퀴즈에는 쓰지 않는다(단어 자체의 뜻이 아니다).
+
 ## 언어 추가
 
 `languages` 표에 마이그레이션으로 행을 추가하고 `database.LANGUAGES`, `theme.FONTS`, `textutil.detect_language`를 확장한다.

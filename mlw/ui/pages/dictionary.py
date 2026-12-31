@@ -48,6 +48,15 @@ def entry_html(e: dict, d: Display, speak: bool = False) -> str:
                 out.append("<br>" + muted(k["definition"]))
             out.append("</li>")
         out.append("</ol>")
+    elif verb := e["base_verb"]:
+        out.append(f"<h3>동사 {link('entry:%d' % verb['id'], verb['headword'], lang, c.accent)}의 뜻</h3>")
+        out.append("<p>" + muted("이 단어 자체의 한국어 뜻 자료는 없어, 모양이 이어지는 동사의 뜻을 보여 줍니다. "
+                                 "보통 '~하기'나 '~한 것'으로 바꾸어 이해하면 되지만, 이 단어만의 뜻이 따로 있을 수 있으니 "
+                                 "아래 뜻풀이와 함께 확인하세요.") + "</p><ol>")
+        for k in verb["korean"]:
+            out.append("<li>" + span(k["word"], bold=True) + (muted(f"  [{k['pos']}]") if k["pos"] else "")
+                       + ("<br>" + muted(k["definition"]) if k["definition"] else "") + "</li>")
+        out.append("</ol>")
     else:
         out.append("<p>" + muted("이 단어는 한국어 뜻 자료가 없습니다. 아래 원어 사전의 뜻풀이를 참고하세요.") + "</p>")
     if cognates:
@@ -117,7 +126,7 @@ def side_html(e: dict, d: Display, saved: dict | None, words: list[dict], learne
         out.append(span("단어장에 없는 단어입니다.", color=c.muted))
     out.append("</p><h4>출처</h4><p>" + span(f"표제어·뜻풀이: {e['source_name']}") + "<br>"
                + span(e["source_license"], color=c.muted))
-    if e["source_kind"] != "sample" and e["korean"]:
+    if e["source_kind"] != "sample" and (e["korean"] or e["base_verb"]):
         out.append("<br>" + span("한국어 뜻: 국립국어원 한국어기초사전") + "<br>" + span("CC BY-SA 2.0 KR", color=c.muted))
     return "".join(out) + "</p>"
 

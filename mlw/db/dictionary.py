@@ -12,7 +12,7 @@ import sqlite3
 import sys
 from pathlib import Path
 
-from ..core import paths, romaji, textutil
+from ..core import japanese, paths, romaji, textutil
 
 FORMAT = 2
 FILE_NAME = "mlw_dictionary.db"
@@ -266,6 +266,7 @@ class Dictionary:
             return [dict(r) for r in self.conn.execute(sql, (entry_id,))]
 
         result["korean"] = rows("SELECT kind,word,pos,definition FROM korean WHERE entry_id=? ORDER BY position")
+        result["base_verb"] = self.base_verb(result)
         result["senses"] = rows("SELECT pos,definition FROM senses WHERE entry_id=? ORDER BY position")
         result["examples"] = rows("""SELECT x.* FROM entry_examples l JOIN examples x ON x.id=l.example_id
                                      WHERE l.entry_id=? ORDER BY l.position""")
@@ -283,6 +284,24 @@ class Dictionary:
         row = self.conn.execute(
             "SELECT definition FROM senses WHERE entry_id=? ORDER BY position LIMIT 1", (entry_id,)).fetchone()
         return row["definition"] if row else ""
+
+    def base_verb(self, entry: dict) -> dict | None:
+        """한국어 뜻이 없는 일본어 명사(削り)가 동사(削る)의 ます형과 같으면 그 동사와 한국어 뜻."""
+        if entry["language"] != "ja" or entry["conjugation"] or self.conn.execute(
+                "SELECT 1 FROM korean WHERE entry_id=? AND kind<>'cognate' LIMIT 1", (entry["id"],)).fetchone():
+            return None
+        found = [dict(r) for word, reading, kind in japanese.verbs_of_noun(entry["headword"], entry["reading"])
+                 for r in self.conn.execute(
+                     """SELECT id, headword, reading, zipf FROM entries e
+                        WHERE headword=? AND reading=? AND conjugation=? AND language='ja'
+                        AND EXISTS (SELECT 1 FROM korean k WHERE k.entry_id=e.id AND k.kind='direct')""",
+                     (word, reading, kind))]
+        if not found:
+            return None
+        verb = max(found, key=lambda v: v["zipf"])
+        verb["korean"] = [dict(r) for r in self.conn.execute(
+            "SELECT word,pos,definition FROM korean WHERE entry_id=? AND kind='direct' ORDER BY position", (verb["id"],))]
+        return verb
 
     def find(self, key: str, language: str, headword: str, reading: str = "") -> int | None:
         """단어장 항목에 해당하는 표제어. 사전이 바뀌어 키가 없으면 표기와 발음으로 찾는다."""

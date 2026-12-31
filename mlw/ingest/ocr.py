@@ -7,12 +7,17 @@ import sys
 from pathlib import Path
 
 from ..core import hardware
+from ..core.lowmemory import LowMemory
 from .extract import ExtractError
 
 KOREAN_MODEL = "korean_PP-OCRv5_rec_mobile.onnx"
 NEED_GB = 0.7  # 측정한 최대 사용량은 약 0.4GB
 _SURE, _DROP = 0.95, 0.5
 _engines = None
+
+
+class OcrLowMemory(ExtractError, LowMemory):
+    """설치 점검은 실패가 아니라 건너뜀으로 적는다."""
 
 
 def korean_model() -> Path:
@@ -24,7 +29,7 @@ def _load():
     global _engines
     if _engines is None:
         if hardware.available_ram_gb() < NEED_GB:
-            raise ExtractError("메모리가 부족해 글자 인식을 하지 않았습니다. 다른 프로그램을 닫고 다시 시도해 주세요.")
+            raise OcrLowMemory("메모리가 부족해 글자 인식을 하지 않았습니다. 다른 프로그램을 닫고 다시 시도해 주세요.")
         import onnxruntime
         onnxruntime.disable_telemetry_events()
         from rapidocr import LangRec, OCRVersion, RapidOCR

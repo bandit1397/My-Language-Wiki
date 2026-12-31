@@ -276,6 +276,19 @@ def test_links_between_dictionary_and_hanja(full):
     assert page(full) is full.dictionary and full.dictionary.current == target["id"]
 
 
+def test_self_test_skips_when_memory_is_short(qapp, real, tmp_path, monkeypatch):
+    from mlw.core import hardware
+    from mlw.ingest import ocr
+    netguard.install()
+    ocr.unload()
+    monkeypatch.setattr(ollama, "check_status", lambda port: ollama.OllamaStatus(False))
+    monkeypatch.setattr(hardware, "available_ram_gb", lambda: 0.3)
+    report = tmp_path / "r.txt"
+    mlw_app.self_test(report)
+    text = report.read_text(encoding="utf-8-sig")
+    assert "[건너뜀] 글자 인식" in text and "[실패] 글자 인식" not in text
+
+
 def test_self_test_reports(qapp, real, tmp_path, monkeypatch):
     # 감사 훅은 되돌릴 수 없지만 루프백은 허용하므로 다른 시험에 영향이 없다
     netguard.install()

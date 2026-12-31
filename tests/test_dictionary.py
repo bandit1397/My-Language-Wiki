@@ -5,6 +5,7 @@ import time
 
 import pytest
 
+from mlw.core import japanese
 from mlw.core.search import FUZZY, search
 from mlw.db import dictionary
 from mlw.db.dictionary import Dictionary
@@ -127,6 +128,40 @@ def test_real_hanja_alphabet_mixes_pinyin_and_japanese(real):
     assert {"是", "十", "市", "四"} <= set(found) and len(found) == len(set(found))
     assert "高" in [h["char"] for h in real.search_hanja("ko")]  # こう 를 줄여 쓴 것
     assert real.search_hanja("hello") == [] and real.search_hanja("  ") == []
+
+
+@pytest.mark.parametrize("word,reading,verb,meaning", [
+    ("削り", "けずり", "削る", "깎다"), ("帰り", "かえり", "帰る", "돌아오다"), ("受け", "うけ", "受ける", "받다"),
+    ("急ぎ", "いそぎ", "急ぐ", "서두르다"), ("寝", "ね", "寝る", "자다"),
+])
+def test_real_noun_shows_its_verb(real, word, reading, verb, meaning):
+    e = real.entry(real.find("", "ja", word, reading))
+    assert e["base_verb"]["headword"] == verb and meaning in [k["word"] for k in e["base_verb"]["korean"]]
+
+
+def test_real_verb_is_not_shown_without_reason(real):
+    for word, reading in (("始まり", "はじまり"), ("削る", "けずる"), ("削り", "はつり"), ("学校", "がっこう")):
+        assert real.entry(real.find("", "ja", word, reading))["base_verb"] is None
+    english = real.entry(real.find("", "en", "apple"))
+    assert english["base_verb"] is None
+    # 단어장과 퀴즈에 쓰는 뜻은 단어 자체의 것만 쓴다
+    assert "깎다" not in real.meaning(real.find("", "ja", "削り", "けずり"))
+    assert search(real, "削り")[0].meaning.startswith("(동사 削る)")
+
+
+def test_verb_meaning_is_labelled_on_screen(real):
+    from mlw.ui.pages.dictionary import entry_html, side_html
+    from mlw.ui.theme import Display
+    e = real.entry(real.find("", "ja", "削り", "けずり"))
+    page = entry_html(e, Display())
+    assert "한국어기초사전" in side_html(e, Display(), None, [])
+    assert "동사 " in page and "이 단어 자체의 한국어 뜻 자료는 없어" in page and "깎다" in page
+    assert "한국어 뜻 자료가 없습니다" not in page
+
+
+def test_kana_words_are_not_linked_to_verbs():
+    assert japanese.verbs_of_noun("あり", "あり") == [] and japanese.verbs_of_noun("削り", "") == []
+    assert ("削る", "けずる", "v5r") in japanese.verbs_of_noun("削り", "けずり")
 
 
 def test_real_examples_have_credit(real):

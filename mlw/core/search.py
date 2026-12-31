@@ -183,5 +183,9 @@ def _fuzzy(d: Dictionary, key: str, kinds: tuple, language: str) -> list:
 
 
 def _hit(d: Dictionary, entry_id: int, label: str) -> Hit:
-    e = d.conn.execute("SELECT language, headword, reading FROM entries WHERE id=?", (entry_id,)).fetchone()
-    return Hit(entry_id, e["language"], e["headword"], e["reading"], d.meaning(entry_id), label)
+    e = dict(d.conn.execute("SELECT id, language, headword, reading, conjugation FROM entries WHERE id=?", (entry_id,)).fetchone())
+    if verb := d.base_verb(e):
+        meaning = f"(동사 {verb['headword']}) " + ", ".join(k["word"] for k in verb["korean"][:5])
+    else:
+        meaning = d.meaning(entry_id)
+    return Hit(entry_id, e["language"], e["headword"], e["reading"], meaning, label)

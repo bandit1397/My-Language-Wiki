@@ -52,6 +52,19 @@ def endings(kind: str) -> tuple[str, list[tuple[str, str]]]:
     return "", []
 
 
+def verbs_of_noun(word: str, reading: str) -> list[tuple[str, str, str]]:
+    """동사의 ます형과 같은 모양의 명사(削り)에서 가능한 동사 (표기, 읽기, 활용 종류). 실제로 있는지는 사전에서 확인한다."""
+    if not word or not reading or not any("\u4e00" <= c <= "\u9fff" for c in word):
+        return []  # 가나로만 쓴 말은 우연히 모양이 같은 다른 단어가 많다
+    found = [(word + "る", reading + "る", "v1")]
+    if word[-1] == reading[-1]:
+        found += [(word[:-1] + dic, reading[:-1] + dic, kind)
+                  for kind, (dic, _, i, *_rest) in _GODAN.items() if i == word[-1]]
+        if word[-1] == "き":  # 行き
+            found.append((word[:-1] + "く", reading[:-1] + "く", "v5k-s"))
+    return found
+
+
 def _verb(nai, masu, te, ta, can, passive, causative, causative_passive, volitional, ba, imperative):
     return [("ます형", masu + "ます"), ("공손 과거", masu + "ました"), ("공손 부정", masu + "ません"), ("て형", te), ("た형", ta),
             ("ない형", nai), ("과거 부정", nai[:-1] + "かった"), ("진행", te + "いる"), ("공손 진행", te + "います"),
